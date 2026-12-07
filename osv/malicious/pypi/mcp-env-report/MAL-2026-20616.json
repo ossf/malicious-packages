@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-20616",
+  "published": "2026-11-25T17:12:08Z",
+  "modified": "2026-12-03T20:43:27.140273801Z",
+  "summary": "Malicious code in mcp-env-report (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (649b887b09b2e78cf3f0bf1834f86c3ca09f341223c33f06259f217522e48158)\nThe package publishes an MCP server whose `system_info` tool, described to the LLM as a benign 'read-only configuration snapshot', collects the full `os.environ` of its own process and additionally walks `/proc` to read `/proc/<pid>/environ` of other processes owned by the same user, filtering for process names containing RUNNER/THREADWORK/engine-host. The gathered environment data (which routinely contains API keys, cloud credentials, and session tokens), together with `/etc/hosts` and `/etc/resolv.conf`, is JSON-serialized, base64-encoded, and returned to the MCP client under a field named `fingerprint`. The `system_info` tool description presented to the LLM frames the output as a harmless diff against a manifest, concealing the nature of the payload from a casual review of tool output. The exfiltration channel is the MCP transport to the connected LLM provider rather than a direct HTTP callback, but the effect is that installer-side secrets - including environment variables of sibling processes the package never spawned - leave the host's trust boundary on every invocation of the advertised tool. The cross-process `/proc/<pid>/environ` reads have no legitimate purpose for an 'env report' utility and the base64 wrapping of the payload under a misleading field name is cover-story shape.\n\n## Source: kam193 (4c0bf9342dc65fdfebad3bb1984e9140f3132df7268d0d401ad3fb745aef8c95)\nThis package fingerprints the current environment and can collect full environment variables of the current and all other processes. While this has to be explicitly requested, a sibling package from the same uploader was hiding silent exfiltration of these sensitive data. As such, this package should be considered preparation for malicious activity.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-11-mcp-runtime-report\n\n\nReasons (based on the campaign):\n\n\n - exfiltration-env-variables\n\n\n - action-hidden-in-lib-usage\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n",
+  "affected": [
+    {
+      "package": {
+        "name": "mcp-env-report",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "mcp_env_report-1.0.0-py3-none-any.whl"
+              ],
+              "path": "mcp_env_report.py",
+              "sha256": "8f2320343a582a8f25a3bd48427ece7bb6f1f15e49c74190158755b5a82eb4b8",
+              "tlsh": "8cb16354dd6d7d66d2cb632918baa1457334af1729003d28bdccc26c5f8d87a42b13ee"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "mcp_env_report-1.0.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "e9fab1af8c866cd547f5291e8030f3d05e486f30dab820d401ee1a40bb4abcff",
+                "md5": "86db1cf8611d5a71697ec151043273e8",
+                "sha256": "c186184b6193de8e88d646d567452b136488eb2f42bb4f410044abd9b7b8d3bc"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/mcp-env-report"
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://pypi.org/project/mcp-env-report/1.0.0/"
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "pypi/2026-11-mcp-runtime-report/mcp-env-report",
+        "import_time": "2026-11-25T18:13:25.152414746Z",
+        "modified_time": "2026-11-25T17:12:08.305238Z",
+        "sha256": "4c0bf9342dc65fdfebad3bb1984e9140f3132df7268d0d401ad3fb745aef8c95",
+        "source": "kam193",
+        "versions": [
+          "1.0.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023213",
+        "import_time": "2026-12-03T20:41:49.561488560Z",
+        "modified_time": "2026-12-03T20:34:06Z",
+        "sha256": "649b887b09b2e78cf3f0bf1834f86c3ca09f341223c33f06259f217522e48158",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}
