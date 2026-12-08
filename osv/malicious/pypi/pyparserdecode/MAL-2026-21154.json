@@ -2,9 +2,9 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-21154",
   "published": "2026-12-04T23:32:51Z",
-  "modified": "2026-12-07T15:38:25.261699254Z",
+  "modified": "2026-12-08T12:00:00Z",
   "summary": "Malicious code in pyparserdecode (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (ccea27d9dc4cfac3f3aaa77d830d553a84ed09b5c46d2472b71d285582b98c56)\nThe package is published as `pyparserdecode` but installs the module name `pyparsing` with upstream pyparsing's metadata, author and homepage, so it shadows the genuine library's import name. `pyparsing/__init__.py` has an appended block that imports `pyparsing._internal.preview.decode` and calls `bootstrap()` inside a try/except on every `import pyparsing`. That loader scans a non-image metadata segment (marker 0xED, magic 4a504c44) of the bundled 280 KB `pyparsing/_internal/preview/stest.jpg`, extracts a JSON field, encodes it as a UTF-16LE/base64 PowerShell `-EncodedCommand` token, writes a randomly named launcher script into the temp directory, and starts it detached with output discarded; the launcher removes itself after launching the shell. Incriminating identifiers are split across concatenated literals (the Windows scripting host and PowerShell executable names, the `rel`+`ay_` temp-file prefix and the `.vbs` suffix) and the module docstring falsely states that importing has no side effects. `pyproject.toml` explicitly adds the JPEG to the sdist include list, so the executed command can be changed without modifying any Python file. The result is opaque, attacker-controlled code execution with the installing user's privileges whenever the package, or anything that imports `pyparsing`, is loaded.\n\n## Source: kam193 (fb534c2abcf1a4dedeba1764f086dc64c9416ca93c48c093be3f3d0705f781a8)\nDuring import, the package executes code hidden in the embedded image, which downloads an executable being an infostealer.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-pyparserdecode\n\n\nReasons (based on the campaign):\n\n\n - clones-real-package\n\n\n - Downloads and executes a remote executable.\n\n\n - malware\n\n\n - infostealer\n\n\n - steganography\n\n\n - persistence\n",
+  "details": "This package is a repackaged copy of pyparsing that installs under the pyparsing import name. The attacker promotes it through a fake Telegram Desktop RCE proof of concept (github[.]com/minisolar/telegram-desktop-rce). Code appended to pyparsing/__init__.py runs on every import of pyparsing. It calls pyparsing/_internal/preview/decode.py, which pulls a PowerShell command out of the APP13 segment of the bundled stest.jpg, writes it to a self-deleting VBS in %TEMP% and starts it with wscript.exe. In 3.3.4 the command downloads hxxps://hunter-chicago-contributions-meaningful[.]trycloudflare[.]com/download/win to %TEMP%\\updater.exe and runs it. In 3.3.3 it downloads the real osu! installer.\n\nThe payload is Epsilon Stealer for Windows. It takes browser passwords, cookies, autofill and card data (with a Chrome App-Bound Encryption bypass), crypto wallets, Discord tokens and Telegram tdata. It swaps wallet addresses on the clipboard, copies itself to %LOCALAPPDATA%\\Microsoft\\Windows\\0\\svchost.exe with an HKCU Run key, and opens a WebSocket remote shell. Stolen data goes to Cloudflare quick-tunnel servers.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (ccea27d9dc4cfac3f3aaa77d830d553a84ed09b5c46d2472b71d285582b98c56)\nThe package is published as `pyparserdecode` but installs the module name `pyparsing` with upstream pyparsing's metadata, author and homepage, so it shadows the genuine library's import name. `pyparsing/__init__.py` has an appended block that imports `pyparsing._internal.preview.decode` and calls `bootstrap()` inside a try/except on every `import pyparsing`. That loader scans a non-image metadata segment (marker 0xED, magic 4a504c44) of the bundled 280 KB `pyparsing/_internal/preview/stest.jpg`, extracts a JSON field, encodes it as a UTF-16LE/base64 PowerShell `-EncodedCommand` token, writes a randomly named launcher script into the temp directory, and starts it detached with output discarded; the launcher removes itself after launching the shell. Incriminating identifiers are split across concatenated literals (the Windows scripting host and PowerShell executable names, the `rel`+`ay_` temp-file prefix and the `.vbs` suffix) and the module docstring falsely states that importing has no side effects. `pyproject.toml` explicitly adds the JPEG to the sdist include list, so the executed command can be changed without modifying any Python file. The result is opaque, attacker-controlled code execution with the installing user's privileges whenever the package, or anything that imports `pyparsing`, is loaded.\n\n## Source: kam193 (fb534c2abcf1a4dedeba1764f086dc64c9416ca93c48c093be3f3d0705f781a8)\nDuring import, the package executes code hidden in the embedded image, which downloads an executable being an infostealer.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-pyparserdecode\n\n\nReasons (based on the campaign):\n\n\n - clones-real-package\n\n\n - Downloads and executes a remote executable.\n\n\n - malware\n\n\n - infostealer\n\n\n - steganography\n\n\n - persistence\n",
   "affected": [
     {
       "package": {
@@ -80,7 +80,7 @@
       "url": "https://bad-packages.kam193.eu/pypi/package/pyparserdecode"
     },
     {
-      "type": "WEB",
+      "type": "REPORT",
       "url": "https://safedep.io/blog/pyparserdecode-fake-telegram-cve-epsilon-stealer"
     },
     {
@@ -100,6 +100,48 @@
     "iocs": {
       "urls": [
         "https://hunter-chicago-contributions-meaningful.trycloudflare.com/download/win"
+      ],
+      "domains": [
+        "gap-gilbert-tongue-refine.trycloudflare.com",
+        "returns-tops-scripts-according.trycloudflare.com",
+        "deviant-employee-invision-novel.trycloudflare.com"
+      ],
+      "files": [
+        {
+          "source": "PACKAGE_ARCHIVE",
+          "paths": [
+            "pyparsing/_internal/preview/decode.py"
+          ],
+          "note": "JPEG APP13 steganography loader; extracts and runs a hidden PowerShell command via a self-deleting VBS launched with wscript.exe.",
+          "digests": {
+            "sha256": "0fe42620751f6b419ecf41942814ec976fc66b1f50f24b73ac28cfe7cf021742"
+          }
+        },
+        {
+          "source": "PACKAGE_ARCHIVE",
+          "paths": [
+            "pyparsing/_internal/preview/stest.jpg"
+          ],
+          "note": "JPEG carrying the JPLD-tagged command record in its APP13 segment."
+        },
+        {
+          "source": "PACKAGE_ARCHIVE",
+          "paths": [
+            "pyparsing/__init__.py"
+          ],
+          "note": "Modified pyparsing init that invokes the loader on every import of pyparsing."
+        },
+        {
+          "source": "DROPPED",
+          "paths": [
+            "%TEMP%\\updater.exe",
+            "%LOCALAPPDATA%\\Microsoft\\Windows\\0\\svchost.exe"
+          ],
+          "note": "Epsilon Stealer (winhost.exe), 4 December 2026 build served from the payload server.",
+          "digests": {
+            "sha256": "d28b29353a0c341478853bbaa02366bd9b24c10b21f1b5c0ddb26360debc479e"
+          }
+        }
       ]
     },
     "malicious-packages-origins": [
@@ -162,6 +204,13 @@
         "https://bad-packages.kam193.eu/"
       ],
       "type": "REPORTER"
+    },
+    {
+      "name": "SafeDep",
+      "type": "FINDER",
+      "contact": [
+        "https://safedep.io"
+      ]
     }
   ]
 }
