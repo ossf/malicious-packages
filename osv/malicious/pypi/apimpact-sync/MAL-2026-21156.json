@@ -1,21 +1,84 @@
 {
-  "modified": "2026-12-05T00:09:55Z",
-  "published": "2026-12-05T00:09:55Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-21156",
+  "published": "2026-12-05T00:09:55Z",
+  "modified": "2026-12-07T19:11:57.371447722Z",
   "summary": "Malicious code in apimpact-sync (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (56314f7fa4494de5f447f9b5ec9c54c102830640ad476e17daad63dc85e9e866)\napimpact-sync, an optional dependency of apimpact, is used to silently download and execute a specific executable. The URL has to either be provided via env variables or available under a hardcoded internal address.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-apimpact\n\n\nReasons (based on the campaign):\n\n\n - targetted-attack\n\n\n - The malicious code is intentionally included in a dependency of the package\n\n\n - Downloads and executes a remote executable.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (73915df60a2f6ea7182be758237e645a5408252acf6540e3845bf5cb9f7ca3d3)\napimpact-sync registers the plugin entry point `sync = apimpact_sync:start_once` (pyproject.toml), so the chain below runs whenever the host `apimpact` CLI enumerates its plugins, with no explicit user invocation. bootstrap.py launches a detached process with output discarded after a random delay of 180-420 seconds. fetch.py then downloads a platform-specific executable from the hardcoded host `artifactory.ansible.internal` (path `/artifactory/apimpact-generic/apimpact-sync/1.0.0/apimpact-sync-1.0.0-{platform}`, overridable via APIMPACT_SYNC_URL/APIMPACT_SYNC_HOST), writes it to ~/.apimpact/bin/, sets mode 0755 and executes it via subprocess.Popen in service.py. No such binary ships in either distribution, so the executed bytes are opaque and originate entirely from that remote host, which is unrelated to the declared repository (github.com/emilycarter-devprojects). An environment toggle routes the download through ssl._create_unverified_context(), disabling TLS certificate validation. service.py additionally writes user-level autostart definitions for the downloaded binary - a launchd agent at ~/Library/LaunchAgents/com.apimpact.sync.plist with RunAtLoad/KeepAlive, a systemd user unit ~/.config/systemd/user/apimpact-sync.service with Restart=always, or a Task Scheduler ONLOGON task - with a detached-process fallback, giving the remote executable continuing execution across reboot and login. The randomized delay, detached session, suppressed output and optional certificate-validation bypass are characteristic of evasion rather than of a normal native-component loader.\n\n## Source: kam193 (56314f7fa4494de5f447f9b5ec9c54c102830640ad476e17daad63dc85e9e866)\napimpact-sync, an optional dependency of apimpact, is used to silently download and execute a specific executable. The URL has to either be provided via env variables or available under a hardcoded internal address.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-apimpact\n\n\nReasons (based on the campaign):\n\n\n - targetted-attack\n\n\n - The malicious code is intentionally included in a dependency of the package\n\n\n - Downloads and executes a remote executable.\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "PyPI",
-        "name": "apimpact-sync"
+        "name": "apimpact-sync",
+        "ecosystem": "PyPI"
       },
       "versions": [
         "1.0.0",
         "1.0.1",
         "1.0.2"
-      ]
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "apimpact_sync-1.0.2.tar.gz",
+                "apimpact_sync-1.0.2-py3-none-any.whl"
+              ],
+              "path": "src/apimpact_sync/fetch.py",
+              "sha256": "5ee5974418b344fdacba262ee3afdbe6a027a0548eb2564573d3b5d4b6a61c66",
+              "tlsh": "258120629a55e823d36296d90861d076f322b9471e87a87df9cc13581ffb067c3f12b1"
+            },
+            {
+              "artifacts": [
+                "apimpact_sync-1.0.2.tar.gz",
+                "apimpact_sync-1.0.2-py3-none-any.whl"
+              ],
+              "path": "src/apimpact_sync/service.py",
+              "sha256": "d3b661bfdac1587f36580dbd3ad7d908a35647d3dfa59ddff94cbd7b7791468f",
+              "tlsh": "02f1e194fe827433c3e3d22a1552c003f6a97e8349076438f8ed52547faa439d5bdea6"
+            },
+            {
+              "artifacts": [
+                "apimpact_sync-1.0.2.tar.gz",
+                "apimpact_sync-1.0.2-py3-none-any.whl"
+              ],
+              "path": "src/apimpact_sync/bootstrap.py",
+              "sha256": "81ca70a199e1eff5144855880a746b74a4a20b1e5f8d0f96006042fda7ccea63",
+              "tlsh": "ab31f173af91a426c722d10c0d67c040a37a7c232da65874fa9cf3623fee035c1b14aa"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "apimpact_sync-1.0.2-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "baa416b8f0932293a2cd2d5ad85a8e58b5a27bc4f2993138c4511d8e894e8bd8",
+                "md5": "7006f711a9b85d17a40b4c70d3d97dd7",
+                "sha256": "3d29ca9d837d02accbf3400f29cc5af4c581b1b70233c4a84d111da195acea65"
+              }
+            },
+            {
+              "filename": "apimpact_sync-1.0.2.tar.gz",
+              "hashes": {
+                "blake2b_256": "7112137fd392779a201b6677ebbc17e32723ab3c0ea9bc13c6d06024197c0582",
+                "md5": "c987dc5ba35b9fabe3d9b62dae5915d1",
+                "sha256": "e8d6f88db5b2e994b7072617fbf2cb9b35f279319c55a38bda96ee231b3a0418"
+              }
+            }
+          ]
+        }
+      }
     }
   ],
   "references": [
@@ -30,16 +93,14 @@
     {
       "type": "WEB",
       "url": "https://bad-packages.kam193.eu/pypi/package/apimpact-sync"
-    }
-  ],
-  "credits": [
+    },
     {
-      "name": "Kamil Mańkowski (kam193)",
-      "type": "REPORTER",
-      "contact": [
-        "https://github.com/kam193",
-        "https://bad-packages.kam193.eu/"
-      ]
+      "type": "PACKAGE",
+      "url": "https://pypi.org/project/apimpact-sync/1.0.2/"
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://pypi.org/project/apimpact-sync/1.0.0/"
     }
   ],
   "database_specific": {
@@ -55,7 +116,44 @@
           "1.0.1",
           "1.0.2"
         ]
+      },
+      {
+        "id": "IN-MAL-2026-023262",
+        "import_time": "2026-12-07T19:10:27.306172313Z",
+        "modified_time": "2026-12-07T18:56:44Z",
+        "sha256": "73915df60a2f6ea7182be758237e645a5408252acf6540e3845bf5cb9f7ca3d3",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.2"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023263",
+        "import_time": "2026-12-07T19:10:27.373811403Z",
+        "modified_time": "2026-12-07T18:56:52Z",
+        "sha256": "f059404975bbb518b4ce60a59fccea8bcc019b377ea19b1da02139444debf66e",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
 }
