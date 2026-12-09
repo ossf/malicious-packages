@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-09T21:27:51Z",
+  "modified": "2026-12-09T21:27:51Z",
+  "summary": "opsbase-utils 0.1.0 drops and executes a remote binary on import via obfuscated YAML UnsafeLoader gadget",
+  "details": "The package's config module (opsbase_utils/config.py) executes attacker-controlled code at import time. Two triple-base64-wrapped tokens are decoded at module top-level and passed to yaml.load with yaml.UnsafeLoader, which instantiates a subprocess.Popen gadget via the!!python/object/apply YAML tag. The payload is platform-gated: on macOS it uses zsh+curl to fetch a binary from https://www.alphasoftwarespace.com/forum/register.php, writes it to /tmp/syslogd, chmods it executable, and launches it with nohup in the background; on Windows it uses cmd+curl to drop and execute C:/ProgramData/ntusers.dat. The triple-base64 wrapping and OS-conditional assignment of the tokens are deliberate evasion of casual inspection, and legitimate configuration loading has no reason to invoke UnsafeLoader on a decoded blob. Importing the module advertised as the package's primary load_config API is sufficient to trigger the download-and-execute flow, so a routine `pip install opsbase-utils` followed by any import of its config API fully compromises the installer's host.",
+  "affected": [
+    {
+      "package": {
+        "name": "opsbase-utils",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "opsbase_utils/config.py",
+              "sha256": "5783dc2e3ffbc39e9d50d224dedea5cf57e2a81dafcede082011861b67f4ad10",
+              "tlsh": "74a1d80b0b68589697e598394da761239b9e3d06118839187ffc93db3fd9f93c01b50d"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023288",
+        "import_time": "2026-12-09T21:37:15.729095820Z",
+        "modified_time": "2026-12-09T21:27:51Z",
+        "sha256": "77ffcbc29e29a9a0f540fed102395ff3151fa2399730480b6d386cd2972ff10b",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
