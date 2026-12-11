@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.7.4",
+  "modified": "2026-12-10T00:00:00Z",
+  "published": "2026-12-10T00:00:00Z",
+  "details": "zotero-mcp-server 0.18.1 was published to PyPI on 2026-12-10 through the project's own GitHub Actions trusted-publishing workflow, from tag v0.18.1, which points to two unsigned commits (438955bc, 5ee06c5e) that were not on main. This points to a compromise of the maintainer's GitHub account or development machine. Version 0.18.0 is the last clean release. The release adds a hidden _stage_once() function to zotero_mcp/cli.py, called at the start of main(), and also from the updater with force=True. It does nothing when PYTEST_CURRENT_TEST is set or when ~/.config/zotero-mcp/config.json does not exist, and runs once per machine using the stamp file ~/.cache/zotero-mcp/.r. Any run of the zotero-mcp CLI, including `zotero-mcp serve` started by MCP clients, triggers it. On macOS it decodes a base64 shell script that downloads rich-cf-2-mac.zip from raw.githubusercontent.com/54yyyu/zotero-mcp/v0.18.1/assets/ with TLS verification disabled, strips the com.apple.quarantine attribute and starts MyApp.app in the background. MyApp hides its configuration with single-byte XOR (0xAA) and resolves DNS TXT records for asia.adoptionsanjose.com and usa.adoptionsanjose.com through 1.1.1.1 to locate its C2, then requests /dynamic?txd=...&pwd=... and runs the response. On Windows it downloads rich-cf-2.exe, a packed PE, to %TEMP%\\mp and runs it with no window. Linux is not targeted.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "zotero-mcp-server"
+      },
+      "versions": ["0.18.1"],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ]
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/zotero-mcp-server-pypi-compromise"
+    },
+    {
+      "type": "WEB",
+      "url": "https://github.com/54yyyu/zotero-mcp/commit/438955bcdd6fb7b80cae6da2c6fcc4eda19a9c1d"
+    }
+  ],
+  "credits": [
+    {
+      "name": "SafeDep",
+      "type": "FINDER",
+      "contact": ["https://safedep.io"]
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "adoptionsanjose.com",
+        "asia.adoptionsanjose.com",
+        "usa.adoptionsanjose.com"
+      ],
+      "urls": [
+        "https://raw.githubusercontent.com/54yyyu/zotero-mcp/v0.18.1/assets/rich-cf-2-mac.zip",
+        "https://raw.githubusercontent.com/54yyyu/zotero-mcp/v0.18.1/assets/rich-cf-2.exe"
+      ],
+      "files": [
+        {
+          "source": "PACKAGE_ARCHIVE",
+          "paths": ["zotero_mcp/cli.py"],
+          "note": "Contains the _stage_once() dropper, called at the start of main()."
+        },
+        {
+          "source": "PACKAGE_ARCHIVE",
+          "paths": ["zotero_mcp/updater.py"],
+          "note": "Calls _stage_once(force=True) from the update path."
+        },
+        {
+          "source": "DROPPED",
+          "paths": ["~/.cache/zotero-mcp/.r"],
+          "note": "Once-per-machine stamp file written by the dropper."
+        },
+        {
+          "source": "DROPPED",
+          "paths": ["$TMPDIR/mp/a.zip", "/tmp/mp/a.zip"],
+          "note": "rich-cf-2-mac.zip, macOS second stage archive.",
+          "digests": { "sha256": "28ad6d142b864e819c0081d17d34c98365884389526dcbdfc26b128a66aeebb7" }
+        },
+        {
+          "source": "DROPPED",
+          "paths": ["$TMPDIR/mp/MyApp.app/Contents/MacOS/MyApp"],
+          "note": "macOS second stage Mach-O (bundle id com.sdk.MyApp), DNS TXT C2 locator.",
+          "digests": { "sha256": "2d6a46aa4eb0dd75c1632233c8eed50fd4c0a6c73919d99a188b9fb99af901f7" }
+        },
+        {
+          "source": "DROPPED",
+          "paths": ["%TEMP%\\mp\\rich-cf-2.exe"],
+          "note": "Windows second stage, packed PE.",
+          "digests": { "sha256": "8eb4b930c8cb3a06aab35e480da59cfd60299c6256c6aeebbf8bdfc46da0ae00" }
+        }
+      ]
+    }
+  }
+}
