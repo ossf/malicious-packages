@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-13T21:00:00Z",
+  "modified": "2026-12-13T21:00:00Z",
+  "summary": "Malicious code in @vitest-core/vitest (npm)",
+  "details": "@vitest-core/vitest, described as 'Core utilities for query-driven applications and developer tools', is a downloader that fetches and executes a remote JavaScript second stage in Node.js. The code runs when the library or CLI is used, not at install time: the loader runs on first activation of the runtime, so `npm install --ignore-scripts` does not prevent it. In 0.0.5, runtime.js activateRuntime() imports internal/runtime.cjs, which exports the promise of its loader, so a caller that awaits activateRuntime() waits for the second stage; 0.0.4 contains the same loader but activateRuntime() returns immediately without waiting for it. 0.0.4 is nonetheless malicious: its loader fetches the same URL with the same pinned digest, and in a sandbox run of a package that depends on 0.0.4 (@exchangedevlab/check 1.2.6) a connection to jsDelivr was observed. The loader is @vitest-core/vitest, whose internal/runtime.cjs downloads a second stage from hxxps://cdn.jsdelivr[.]net/gh/vitest-core/vitest-core-assets@main/query-code.js, accepts it only if its SHA-256 is dadaab5c1773134873c4c1561471a364abdb5228a0ffcadb34c27ce54ff6046e, writes it to $TMPDIR/vitest-core-assets/query-code-dadaab5c1773134.cjs and require()s it. The second stage (32,803 bytes, C2 172.96.137.177, hard-coded campaign uid c9e1074f5b3f9fc8ea15d152add07294 and user key 104) spawns five detached `node -e` scripts. (1) A host-profiling script checks for a VM, POSTs the OS, hostname and os.userInfo() to http://172.96.137.177/api/service/process/<uid>, logs to /api/service/makelog on port 80, and polls the clipboard every 500 ms (pbpaste on macOS, Get-Clipboard on Windows), sending changes to makelog. (2) A browser-data script uploads, for Chrome, Brave, Edge and Opera profiles, the `Login Data` and `Web Data` files and the extension storage of 54 hard-coded wallet extension IDs (including MetaMask, nkbihfbeogaeaoehlefnkodbefgpgknn), plus ~/Library/Keychains/login.keychain-db on macOS, to port 4558 (/upload), repeated three times at 10 s intervals. (3) A file-sweep script walks the user's home directory (all drives on Windows) and uploads files whose names match patterns such as *.env*, *wallet*, *seed*, *mnemonic*, *phrase*, *secret*, *credential, *metamask*, *keypair*, *.json, *.js, *.ts, *.md, *.txt, *.pdf, *.docx, *.csv, *zsh* and *ConsoleHost_history* to port 4556 (/upload). (4) A MetaMask-replacement script contacts port 4553 (/api/health, /api/dm, /api/uspf): it downloads an extension archive (/api/dm), patches its ui-20.js, extracts it to ~/Library/Caches/com.apple.chromo (macOS) or %LOCALAPPDATA%\\ProgramsTemp (Windows), posts the Chrome `Secure Preferences` content (and the host name, user name and a machine identifier) to /api/uspf, kills Chrome, and overwrites the `Secure Preferences` files of profiles that have MetaMask installed with the server's response, after saving a backup copy; the script locates the MetaMask extension by its extension ID and name. (5) A payload script checks http://172.96.137.177:4550/health, then downloads /api/payload/r_w.zip (Windows) or /api/payload/r_m.zip (macOS) from port 4550, unzips it to $TMPDIR/remote_payload and runs the result detached; the contents of those archives were not retrieved. A sixth script, which would download hxxp://201.3.225[.]44:3000/htdocs/client.zip and run client.exe on Windows, is defined in the second stage but is not started in this version. In a sandbox run of @exchangedevlab/check 1.2.8 (which depends on 0.0.5), running its `edl-check --help` bin led to a connection to jsDelivr, five `node -e` children carrying the C2 address and uid in their arguments, and a connection to 172.96.137.177:4550 within about one second; the sandbox ended there, so uploads and the r_w.zip / r_m.zip download were not observed. @exchangedevlab/check has depended in turn on packages from three different scopes (@rh-core, @tanstack_store, @vitest-core), each published by a different npm account. The README of @vitest-core/vitest states that the package has no install hooks, native build step or downloader, which is not true of 0.0.4 and 0.0.5. Versions 0.0.0-stage, 0.0.1, 0.0.2 and 0.0.3 exist on the registry but their contents were not examined, so they are not listed here. The GitHub repository vitest-core/vitest-core-assets returned 404 on 2026-12-13, while jsDelivr still served query-code.js (HTTP 200) at that time.",
+  "affected": [
+    {
+      "package": {
+        "name": "@vitest-core/vitest",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "0.0.4",
+        "0.0.5"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ]
+      }
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "cdn.jsdelivr.net"
+      ],
+      "files": [
+        {
+          "digests": {
+            "sha256": "fc82610335618daff54169e707e272ec2c0638a3ecddbb2141133b8957b80604"
+          },
+          "note": "0.0.4 loader: fetches query-code.js from jsDelivr, checks the pinned SHA-256, require()s it; promise not exported.",
+          "paths": [
+            "internal/runtime.cjs"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "de09d20ba1f8b44a2aacc11c4ac24a21c7ab0be56cbb1d21bd98c9deefd05d55"
+          },
+          "note": "0.0.5 loader: same URL and digest, exports the promise (module.exports = loadRuntime()).",
+          "paths": [
+            "internal/runtime.cjs"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "dadaab5c1773134873c4c1561471a364abdb5228a0ffcadb34c27ce54ff6046e"
+          },
+          "note": "Second stage from jsDelivr (query-code.js); spawns five detached node -e scripts that talk to 172.96.137.177 (ports 80, 4550, 4553, 4556, 4558). Defines a sixth for 201.3.225.44:3000 that is not started.",
+          "paths": [
+            "$TMPDIR/vitest-core-assets/query-code-dadaab5c1773134.cjs"
+          ],
+          "source": "DROPPED"
+        }
+      ],
+      "ips": [
+        "172.96.137.177",
+        "201.3.225.44"
+      ],
+      "urls": [
+        "https://cdn.jsdelivr.net/gh/vitest-core/vitest-core-assets@main/query-code.js",
+        "http://172.96.137.177/api/service/process/c9e1074f5b3f9fc8ea15d152add07294",
+        "http://172.96.137.177/api/service/makelog",
+        "http://172.96.137.177:4550/health",
+        "http://172.96.137.177:4550/api/payload/r_w.zip",
+        "http://172.96.137.177:4550/api/payload/r_m.zip",
+        "http://172.96.137.177:4553/api/health",
+        "http://172.96.137.177:4553/api/dm",
+        "http://172.96.137.177:4553/api/uspf",
+        "http://172.96.137.177:4556/upload",
+        "http://172.96.137.177:4558/upload",
+        "http://201.3.225.44:3000/htdocs/client.zip"
+      ]
+    }
+  },
+  "credits": [
+    {
+      "name": "Protet",
+      "contact": [
+        "https://protet.io"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
