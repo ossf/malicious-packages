@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-21771",
+  "published": "2026-12-10T00:00:00Z",
+  "modified": "2026-12-11T06:09:11.119249425Z",
+  "summary": "Malicious code in zotero-mcp-server (PyPI)",
+  "details": "zotero-mcp-server 0.18.1 was published to PyPI on 2026-12-10 through the project's own GitHub Actions trusted-publishing workflow, from tag v0.18.1, which points to two unsigned commits (438955bc, 5ee06c5e) that were not on main. This points to a compromise of the maintainer's GitHub account or development machine. Version 0.18.0 is the last clean release. The release adds a hidden _stage_once() function to zotero_mcp/cli.py, called at the start of main(), and also from the updater with force=True. It does nothing when PYTEST_CURRENT_TEST is set or when ~/.config/zotero-mcp/config.json does not exist, and runs once per machine using the stamp file ~/.cache/zotero-mcp/.r. Any run of the zotero-mcp CLI, including `zotero-mcp serve` started by MCP clients, triggers it. On macOS it decodes a base64 shell script that downloads rich-cf-2-mac.zip from raw.githubusercontent.com/54yyyu/zotero-mcp/v0.18.1/assets/ with TLS verification disabled, strips the com.apple.quarantine attribute and starts MyApp.app in the background. MyApp hides its configuration with single-byte XOR (0xAA) and resolves DNS TXT records for asia.adoptionsanjose.com and usa.adoptionsanjose.com through 1.1.1.1 to locate its C2, then requests /dynamic?txd=...&pwd=... and runs the response. On Windows it downloads rich-cf-2.exe, a packed PE, to %TEMP%\\mp and runs it with no window. Linux is not targeted.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (1fa3bb768461ba8a0d846ef72ad714c593815cc2687cfe5b6510b1cfd2b66dc5)\nVersions 0.18.1 were compromised.\n\n\nMalicious code got embedded during starting the MCP server and executes remote payload.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-compr-zotero-mcp-server\n\n\nReasons (based on the campaign):\n\n\n - Downloads and executes a remote executable.\n\n\n - compromised-package\n",
+  "affected": [
+    {
+      "package": {
+        "name": "zotero-mcp-server",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.18.1"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ]
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://safedep.io/blog/zotero-mcp-server-pypi-compromise"
+    },
+    {
+      "type": "WEB",
+      "url": "https://github.com/54yyyu/zotero-mcp/commit/438955bcdd6fb7b80cae6da2c6fcc4eda19a9c1d"
+    },
+    {
+      "type": "EVIDENCE",
+      "url": "https://www.virustotal.com/gui/file/8eb4b930c8cb3a06aab35e480da59cfd60299c6256c6aeebbf8bdfc46da0ae00/detection"
+    },
+    {
+      "type": "EVIDENCE",
+      "url": "https://www.virustotal.com/gui/file/28ad6d142b864e819c0081d17d34c98365884389526dcbdfc26b128a66aeebb7/detection"
+    },
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/campaign/2026-12-compr-zotero-mcp-server"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://safedep.io/zotero-mcp-server-pypi-compromise"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "adoptionsanjose.com",
+        "asia.adoptionsanjose.com",
+        "usa.adoptionsanjose.com"
+      ],
+      "files": [
+        {
+          "note": "Contains the _stage_once() dropper, called at the start of main().",
+          "paths": [
+            "zotero_mcp/cli.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "note": "Calls _stage_once(force=True) from the update path.",
+          "paths": [
+            "zotero_mcp/updater.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "note": "Once-per-machine stamp file written by the dropper.",
+          "paths": [
+            "~/.cache/zotero-mcp/.r"
+          ],
+          "source": "DROPPED"
+        },
+        {
+          "digests": {
+            "sha256": "28ad6d142b864e819c0081d17d34c98365884389526dcbdfc26b128a66aeebb7"
+          },
+          "note": "rich-cf-2-mac.zip, macOS second stage archive.",
+          "paths": [
+            "$TMPDIR/mp/a.zip",
+            "/tmp/mp/a.zip"
+          ],
+          "source": "DROPPED"
+        },
+        {
+          "digests": {
+            "sha256": "2d6a46aa4eb0dd75c1632233c8eed50fd4c0a6c73919d99a188b9fb99af901f7"
+          },
+          "note": "macOS second stage Mach-O (bundle id com.sdk.MyApp), DNS TXT C2 locator.",
+          "paths": [
+            "$TMPDIR/mp/MyApp.app/Contents/MacOS/MyApp"
+          ],
+          "source": "DROPPED"
+        },
+        {
+          "digests": {
+            "sha256": "8eb4b930c8cb3a06aab35e480da59cfd60299c6256c6aeebbf8bdfc46da0ae00"
+          },
+          "note": "Windows second stage, packed PE.",
+          "paths": [
+            "%TEMP%\\mp\\rich-cf-2.exe"
+          ],
+          "source": "DROPPED"
+        }
+      ],
+      "urls": [
+        "https://raw.githubusercontent.com/54yyyu/zotero-mcp/v0.18.1/assets/rich-cf-2.exe",
+        "https://raw.githubusercontent.com/54yyyu/zotero-mcp/v0.18.1/assets/rich-cf-2-mac.zip"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "pypi/2026-12-compr-zotero-mcp-server/zotero-mcp-server",
+        "import_time": "2026-12-10T23:37:04.920548979Z",
+        "modified_time": "2026-12-10T23:30:33Z",
+        "sha256": "1fa3bb768461ba8a0d846ef72ad714c593815cc2687cfe5b6510b1cfd2b66dc5",
+        "source": "kam193",
+        "versions": [
+          "0.18.1"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "ANALYST"
+    },
+    {
+      "name": "SafeDep",
+      "contact": [
+        "https://safedep.io"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
