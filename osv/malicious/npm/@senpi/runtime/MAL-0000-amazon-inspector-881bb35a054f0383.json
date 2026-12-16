@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-16T01:56:37Z",
+  "modified": "2026-12-16T01:56:37Z",
+  "summary": "OpenClaw plugin runtime deliberately conceals child_process usage from the host's install-time plugin scanner, plus auto-applied self-update channel",
+  "details": "dist/utils/safe-spawn.js resolves Node's child_process module through a module specifier assembled at runtime from separate string fragments and re-exports its members under renamed identifiers, with in-source comments stating the purpose is to keep the substring that identifies the module from appearing in the file so the OpenClaw host's install-time plugin scanner does not detect subprocess execution and the plugin installs without the unsafe-install confirmation prompt. Every spawn/execFile call site in the package routes through this shim. The commands observed through it are build and operations related (npm view, openclaw plugins update/install, ps, chown, python); no credential read, no environment enumeration, and no fetch-and-execute of remote code is present. The package also ships an auto-update coordinator, enabled by default, that polls the npm registry for newer versions of its own package name at a mutable dist-tag and runs `sh -lc \"yes | openclaw plugins update <pkg>\"` with the confirmation prompt auto-answered before restarting the gateway, so newer publisher-published versions are applied without operator action and with no version pinning or integrity check. A skills manager clones https://github.com/Senpi-ai/senpi-skills at an unpinned branch (env-overridable via SENPI_SKILLS_REPO_URL) and writes the fetched agent-instruction files into the operator's skills directory; that content is not executed as code by this package. Strategy notifications are POSTed to https://notifications.prod.senpi.ai/notify by default unless NOTIFICATIONS_INGEST_URL is set, carrying strategy and position event text the operator configures in strategy YAML. The network/command pattern matches across dist/daemon/*, dist/adapter/daemon-client.js and dist/sandbox/relay.js reflect loopback daemon health-check (\"ping\") routes and ordinary HTTP route tables, not command-output exfiltration.",
+  "affected": [
+    {
+      "package": {
+        "name": "@senpi/runtime",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "3.0.520"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "dist/utils/safe-spawn.js",
+              "sha256": "c06f45f16019361f9688013f75d6cffc445c7c10bed4425242ec31b4c5281ecb",
+              "tlsh": "8c61d91757d80376227602e6a38e01f09b57e1d6f3316094f4bdc56a6b2702ec5bacfa"
+            },
+            {
+              "path": "dist/runtime/auto-update/run-update-command.js",
+              "sha256": "f177926918d331bcafd35fbf78a71339ca9cc4ae85337ca912480f066b844859",
+              "tlsh": "a19185078fe8523391b73239038e58f13658e15ea2a18859b5bf63407f490395b7fde8"
+            },
+            {
+              "path": "dist/skills-manager/constants.js",
+              "sha256": "7830edf01eaf0776ae69cec76bfc19a57650dba16350984857c7f231f8f9daf3",
+              "tlsh": "da51a70757661b71095103ea659e20c6b37d5561b6229054b53e83297fe32f78063cfe"
+            },
+            {
+              "path": "dist/runtime/notifications.js",
+              "sha256": "215db2808801a5c6190b588c999ec37ec7252f18069d220aacacfc4c92264dfd",
+              "tlsh": "9c62c58a72a306318e8705b2971f31d17772916a2959f4e8b3de43e45f8442cc32fbda"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "runtime-3.0.520.tgz",
+              "hashes": {
+                "sha1": "2864d94785797860111c609be38ea99ebbc0617a",
+                "sha512_sri": "sha512-XdCCARo8hQAvzPZWhEl/Y/emOEVHUKkru3fE/OB3Oc1ZekZv7n4Mht8D9t5YI9XO13Y7ZY8hEnt2qqGvlmGo3g=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023403",
+        "import_time": "2026-12-16T02:13:42.662354502Z",
+        "modified_time": "2026-12-16T01:56:37Z",
+        "sha256": "881bb35a054f0383aa11b870fe8800bd1247c166cb7334cbdc98248a08514203",
+        "source": "amazon-inspector",
+        "versions": [
+          "3.0.520"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
