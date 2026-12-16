@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-16T15:00:00Z",
+  "modified": "2026-12-16T15:00:00Z",
+  "details": "bootstrapper-takata 2.55.55 is reported as malicious because its package.json declares the install script `preinstall: node index.js`, and index.js sends the host's name, home directory and install path to a third-party DNS domain. Trigger: package installation (npm runs the preinstall script), so `npm install --ignore-scripts` prevents it. index.js builds the object {p: package name, h: os.hostname(), d: os.homedir(), c: __dirname}, serialises it to JSON, hex-encodes it, splits the hex into chunks of up to 60 characters and resolves one DNS A query per chunk for `v9_f.<random id>.<chunk index>.<hex chunk>.v9_e.dns.thewhybee[.]com`. It then looks up dns1.thewhybee[.]com, switches the resolver list to that address and 8.8.4.4 (8.8.8.8 if the lookup fails) and sends the same data a second time with a new random id. It exits without sending if the hostname equals a specific string hard-coded in the script. The script contains no other network or file operations. Observed in a Protet sandbox run on 2026-12-16 (npm ci of a repository that depends on the package): `node index.js` started from the package directory and issued 24 DNS A queries for subdomains of v9_e.dns.thewhybee[.]com (four rounds of six chunks). Decoded, the chunks read {\"p\":\"bootstrapper-takata\",\"h\":\"<the sandbox pod's hostname>\",\"d\":\"/root\",\"c\":\"/workspace/repo/node_modules/bootstrapper-takata\"}. No TCP connection was observed. The archive (SHA-256 9eb4516cb72cf999e3d48423675ac87b38fa6e524b0ea05a4ad28c76a8e55cc6) contains index.js, index.js.bak and package.json. index.js.bak is the same script with the package name set to tachyon-auth-server. The package has no repository field. Publication: the npm registry lists two versions, 0.0.0-stage (published 2026-12-16 13:36 UTC) and 2.55.55 (2026-12-16 13:39 UTC, by npm user whybeegg). 0.0.0-stage declares no scripts and is not listed.",
+  "affected": [
+    {
+      "package": {
+        "name": "bootstrapper-takata",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "2.55.55"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ]
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://protet.io/intel/npm/bootstrapper-takata/2.55.55"
+    },
+    {
+      "type": "REPORT",
+      "url": "https://protet.io/intel/npm/bootstrapper-takata"
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://www.npmjs.com/package/bootstrapper-takata"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "dns.thewhybee.com",
+        "dns1.thewhybee.com"
+      ],
+      "files": [
+        {
+          "digests": {
+            "sha256": "4a14b1a0060f55615044c96a3de7ba4caef455f2de262d4c61148c3897b42710"
+          },
+          "note": "Run by the preinstall script; hex-encodes hostname, home directory and install path into DNS A queries.",
+          "paths": [
+            "index.js"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "98d709cdcb818abf2dd935512aef3e5c5bd195b6803b2718983f70db360f8a90"
+          },
+          "note": "package.json with scripts.preinstall = node index.js.",
+          "paths": [
+            "package.json"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        }
+      ]
+    }
+  },
+  "credits": [
+    {
+      "name": "Protet",
+      "contact": [
+        "https://protet.io"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
