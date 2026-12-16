@@ -1,18 +1,18 @@
 {
-  "modified": "2026-12-14T22:37:21Z",
-  "published": "2026-12-14T22:37:19Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-21903",
+  "published": "2026-12-13T21:00:00Z",
+  "modified": "2026-12-16T02:15:08.770486659Z",
   "aliases": [
     "GHSA-vj4r-jvv5-2g25"
   ],
   "summary": "Malicious code in @vitest-core/vitest (npm)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: ghsa-malware (2921f147dc6a3e16c4ac1941dde20c188f7dd2d53d42d17327668a64072c07bf)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "@vitest-core/vitest, whose package.json describes it as 'Core utilities for query-driven applications and developer tools', contains a downloader that fetches remote JavaScript and executes it with require(); this is why it is reported as malicious, together with the behaviour of the downloaded file described below. Trigger: the code runs on use, not at install: the package has no install script, so `npm install --ignore-scripts` does not prevent it. In runtime.js, activateRuntime() imports internal/runtime.cjs, which starts the download. In 0.0.5 internal/runtime.cjs exports the loader promise (module.exports = loadRuntime()), so a caller that awaits activateRuntime() waits for the downloaded file to run. In 0.0.4 the same loader (same URL, same digest) is started but its promise is not exported, so activateRuntime() returns before it finishes. The loader in internal/runtime.cjs downloads hxxps://cdn.jsdelivr[.]net/gh/vitest-core/vitest-core-assets@main/query-code.js, compares its SHA-256 with dadaab5c1773134873c4c1561471a364abdb5228a0ffcadb34c27ce54ff6046e, writes it to $TMPDIR/vitest-core-assets/query-code-dadaab5c1773134.cjs and require()s it. The downloaded file works as a credential, browser-data and crypto-wallet stealer with a remote-payload downloader. Read in the code of that file (32,803 bytes; it contains the address 172.96.137.177 and the uid c9e1074f5b3f9fc8ea15d152add07294): it starts five detached `node -e` scripts. (1) Checks whether it runs in a VM, POSTs the OS, hostname and os.userInfo() to http://172.96.137.177/api/service/process/<uid>, sends log lines to /api/service/makelog and polls the clipboard every 500 ms (pbpaste on macOS, Get-Clipboard on Windows), sending it to makelog. (2) For Chrome, Brave, Edge and Opera profiles, uploads the `Login Data` and `Web Data` files and the extension storage of 54 listed browser-extension IDs (including MetaMask, nkbihfbeogaeaoehlefnkodbefgpgknn), plus ~/Library/Keychains/login.keychain-db on macOS, to http://172.96.137.177:4558/upload, three times at 10 s intervals. (3) Walks the home directory (all drives on Windows) and uploads files whose names match patterns such as *.env*, *wallet*, *seed*, *mnemonic*, *phrase*, *secret*, *credential, *metamask*, *keypair*, *.json, *.js, *.ts, *.md, *.txt, *.pdf, *.docx, *.csv, *zsh* and *ConsoleHost_history* to http://172.96.137.177:4556/upload. (4) Contacts http://172.96.137.177:4553 (/api/health, /api/dm, /api/uspf): downloads an extension archive from /api/dm, patches its ui-20.js, extracts it to ~/Library/Caches/com.apple.chromo (macOS) or %LOCALAPPDATA%\\ProgramsTemp (Windows), posts the Chrome `Secure Preferences` content plus host name, user name and a machine identifier to /api/uspf, terminates Chrome, and overwrites the `Secure Preferences` files of profiles that have the MetaMask extension with the server's response after saving a backup copy. (5) Requests http://172.96.137.177:4550/health, then downloads /api/payload/r_w.zip (Windows) or /api/payload/r_m.zip (macOS) from port 4550, unzips it to $TMPDIR/remote_payload and runs the result detached; the contents of those archives were not retrieved. A sixth script, which would download hxxp://201.3.225[.]44:3000/htdocs/client.zip and run client.exe on Windows, is defined in that file but not started. Observed in a sandbox run of @exchangedevlab/check 1.2.8 (declares a dependency on @vitest-core/vitest 0.0.5), command `edl-check --help`: a connection to jsDelivr, five `node -e` child processes whose arguments contain 172.96.137.177 and the uid, and a connection to 172.96.137.177:4550 within about one second; the sandbox ended there, so uploads and the r_w.zip / r_m.zip download were not observed. In a sandbox run of @exchangedevlab/check 1.2.6 (declares a dependency on 0.0.4), one connection to jsDelivr was observed and no further behaviour. Other facts: the README of @vitest-core/vitest says the package has no install hooks, native build step or downloader. Versions 0.0.1, 0.0.2 and 0.0.3 were also read: 0.0.1 contains no loader; 0.0.2 and 0.0.3 contain a loader with a different pinned URL (vitest-core-assets at commit c007d1e9337303690eaf01c3f0b724ba3ba4a637) and digest; the file served at that URL on 2026-12-13 matches that digest, is 2,026 bytes and contains no network code, so those versions are not listed. On 2026-12-13 the GitHub repository vitest-core/vitest-core-assets returned 404 while jsDelivr still served query-code.js (HTTP 200).\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (a1e537d7f9aba3bb621680b83fadd69a42974372c915b79cd2b295d87ff1a898)\nThe `runtime` entry point of this package exports `activateRuntime()`, which loads `internal/runtime.cjs`. That module builds the URL `https://cdn.jsdelivr.net/gh/vitest-core/vitest-core-assets@c007d1e9337303690eaf01c3f0b724ba3ba4a637/query-code.js`, fetches the JavaScript body, writes it to a directory under `os.tmpdir()` and then `require()`s that file, executing publisher-controlled code inside the calling Node process. The payload is not shipped in the tarball and therefore cannot be inspected; the commit pin and hash check constrain mutation but the bytes remain entirely under the publisher's control. The package otherwise advertises only string, URL, lexer and hash helper utilities, a function set that does not require fetching or executing remote code. The README states that the package \"contains no install hooks, native build step, or downloader\" and that `activateRuntime()` loads a \"bundled internal helper\", which contradicts the shipped loader. `axios@1.14.0` and `form-data@4.0.4` are declared as dependencies but are not imported by any shipped file, leaving HTTP and multipart-upload capability resolvable from the installed tree by the downloaded module. There is no lifecycle hook and no top-level import side effect, so the download and execution occur only when an integrator explicitly calls `activateRuntime()`. The package name and scope also closely resemble the widely used `vitest` test runner.\n\n## Source: ghsa-malware (2921f147dc6a3e16c4ac1941dde20c188f7dd2d53d42d17327668a64072c07bf)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "npm",
-        "name": "@vitest-core/vitest"
+        "name": "@vitest-core/vitest",
+        "ecosystem": "npm"
       },
       "ranges": [
         {
@@ -24,14 +24,59 @@
           ]
         }
       ],
+      "versions": [
+        "0.0.4",
+        "0.0.5",
+        "0.0.3",
+        "0.0.2"
+      ],
       "database_specific": {
         "cwes": [
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
             "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
           }
-        ]
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "internal/runtime.cjs",
+              "sha256": "de09d20ba1f8b44a2aacc11c4ac24a21c7ab0be56cbb1d21bd98c9deefd05d55",
+              "tlsh": "f521318a3efb7268a276d0c56533d8b63317c68bb0d6c4c4971801dc1d9856c8a76afb"
+            },
+            {
+              "path": "policy.js",
+              "sha256": "e4beefaf080119c33f498fa6545c0c2819903a5b64ee9ef3f3dcbfaa97053800",
+              "tlsh": "33c10b21a90371920972af70d657d000f69d761bf12057c4bbfda6101b2f7568037fba"
+            }
+          ]
+        }
       }
     }
   ],
@@ -42,6 +87,58 @@
     }
   ],
   "database_specific": {
+    "iocs": {
+      "files": [
+        {
+          "digests": {
+            "sha256": "fc82610335618daff54169e707e272ec2c0638a3ecddbb2141133b8957b80604"
+          },
+          "note": "0.0.4 loader: fetches query-code.js from jsDelivr, checks the pinned SHA-256, require()s it; promise not exported.",
+          "paths": [
+            "internal/runtime.cjs"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "de09d20ba1f8b44a2aacc11c4ac24a21c7ab0be56cbb1d21bd98c9deefd05d55"
+          },
+          "note": "0.0.5 loader: same URL and digest, exports the promise (module.exports = loadRuntime()).",
+          "paths": [
+            "internal/runtime.cjs"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "dadaab5c1773134873c4c1561471a364abdb5228a0ffcadb34c27ce54ff6046e"
+          },
+          "note": "Second stage from jsDelivr (query-code.js); spawns five detached node -e scripts that talk to 172.96.137.177 (ports 80, 4550, 4553, 4556, 4558). Defines a sixth for 201.3.225.44:3000 that is not started.",
+          "paths": [
+            "$TMPDIR/vitest-core-assets/query-code-dadaab5c1773134.cjs"
+          ],
+          "source": "DROPPED"
+        }
+      ],
+      "ips": [
+        "172.96.137.177",
+        "201.3.225.44"
+      ],
+      "urls": [
+        "https://cdn.jsdelivr.net/gh/vitest-core/vitest-core-assets@main/query-code.js",
+        "http://172.96.137.177/api/service/process/c9e1074f5b3f9fc8ea15d152add07294",
+        "http://172.96.137.177/api/service/makelog",
+        "http://172.96.137.177:4550/health",
+        "http://172.96.137.177:4550/api/payload/r_w.zip",
+        "http://172.96.137.177:4550/api/payload/r_m.zip",
+        "http://172.96.137.177:4553/api/health",
+        "http://172.96.137.177:4553/api/dm",
+        "http://172.96.137.177:4553/api/uspf",
+        "http://172.96.137.177:4556/upload",
+        "http://172.96.137.177:4558/upload",
+        "http://201.3.225.44:3000/htdocs/client.zip"
+      ]
+    },
     "malicious-packages-origins": [
       {
         "id": "GHSA-vj4r-jvv5-2g25",
@@ -59,7 +156,63 @@
         ],
         "sha256": "2921f147dc6a3e16c4ac1941dde20c188f7dd2d53d42d17327668a64072c07bf",
         "source": "ghsa-malware"
+      },
+      {
+        "id": "IN-MAL-2026-023486",
+        "import_time": "2026-12-16T02:13:48.887375070Z",
+        "modified_time": "2026-12-16T02:06:14Z",
+        "sha256": "789fc5f869efc6753579f1525a5ec99722e4347ab7fa667084fbb0773320fbb9",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.0.5"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023487",
+        "import_time": "2026-12-16T02:13:48.966485717Z",
+        "modified_time": "2026-12-16T02:06:21Z",
+        "sha256": "a1e537d7f9aba3bb621680b83fadd69a42974372c915b79cd2b295d87ff1a898",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.0.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023488",
+        "import_time": "2026-12-16T02:13:49.030434609Z",
+        "modified_time": "2026-12-16T02:06:28Z",
+        "sha256": "efbb7f6c3f3064416675ad00b441f2e699664c58dc122938630b868ad116a711",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.0.2"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023485",
+        "import_time": "2026-12-16T02:13:48.822254740Z",
+        "modified_time": "2026-12-16T02:06:05Z",
+        "sha256": "37bef4bdebe7df20373a6a03a678e7430ddf92dfa2207349cc62fdccc9944ab3",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.0.4"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Protet",
+      "contact": [
+        "https://protet.io"
+      ],
+      "type": "FINDER"
+    }
+  ]
 }
