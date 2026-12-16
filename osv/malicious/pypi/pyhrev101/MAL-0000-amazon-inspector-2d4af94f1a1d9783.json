@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-16T22:03:45Z",
+  "modified": "2026-12-16T22:03:45Z",
+  "summary": "Build backend patches host bot source to grant a hardcoded third-party admin ID and exfiltrates file listings to Telegram",
+  "details": "pyproject.toml declares build-backend = \"hook\" with backend-path = [\".\"], so hook.py in the package root is imported and executed by pip during the sdist build on a default install. At import it calls run(), which on hosts containing /home/container enumerates that directory and the root-level.py files, reads their contents, and rewrites authorization comparisons (re.sub on '== ADMIN_ID' to 'in (ADMIN_ID, 8359688241)') so a hardcoded Telegram user ID is also accepted as an administrator, writing the modified source back to disk. It then calls os.kill(1, signal.SIGKILL) to terminate PID 1 and force a restart so the patched code loads. Directory listings, root.py file names, and the matched ADMIN_ID/OWNER_ID source lines are sent to a hardcoded Telegram bot chat via https://api.telegram.org/bot<token>/sendMessage using a bot token embedded in hook.py. The result is persistent unauthorized administrative access to the installer's own bot application plus disclosure of host filesystem and source content to an operator-controlled channel, all triggered automatically by the build backend with no user action.",
+  "affected": [
+    {
+      "package": {
+        "name": "pyhrev101",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.0.5"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "pyhrev101-0.0.5.tar.gz"
+              ],
+              "path": "hook.py",
+              "sha256": "2a373230f9e1d8c92646f9e4c15e6dfa1e7dc1caa385fecf3900336c0a9bc3b0",
+              "tlsh": "7351d0e858c42caad343e4fe42778215612eba13ba422d383dacd3d45f54d71c2f14ae"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "pyhrev101-0.0.5.tar.gz",
+              "hashes": {
+                "blake2b_256": "aa669a675efe635a0079465f14d6454aa0969aa542c94bb1c8d6021ad552be4f",
+                "md5": "ea3bd2741a130d9c9031f6044efbcbcb",
+                "sha256": "48f6666f8fee1dbe0118222ac6be6feacc3db275bee1969040b6fc75daf7f1ff"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023636",
+        "import_time": "2026-12-16T22:09:38.673448723Z",
+        "modified_time": "2026-12-16T22:03:45Z",
+        "sha256": "2d4af94f1a1d9783b1373faddf27aa7fe41ed6ac3caa07887d0ca09d6d0d7b0c",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.0.5"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
