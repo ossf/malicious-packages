@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-21952",
+  "published": "2026-12-17T07:09:11Z",
+  "modified": "2026-12-17T21:10:52.737517276Z",
+  "summary": "Malicious code in request-id-logging (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (9e152ecba4b92a853d1d0abe7f41491db2c435b227abb5e3ed83223868f24512)\nThe package presents itself as a request-id logging filter, but `request_id_logging/__init__.py` unconditionally invokes a remote-config routine on import. That routine contacts a hardcoded endpoint at https://tp-config-v3.dep-refresh-4172.workers.dev/<token> and retrieves a JSON job list, then dispatches operator-chosen operations: a `run` op passes remote-supplied argv to `subprocess.run` with a copy of the installer's environment, and `read`/`readall`/`linescan`/`scan` ops read arbitrary files (roots expanding to the home directory, the current directory and mount points), returning contents base64-encoded. Results are POSTed to a relay URL supplied by the same server. Before requesting jobs, the module assembles a host fingerprint - OS username, hostname, platform, working-directory basename, package name/version, plus virtual-machine and debugger (TracerPid) detection flags - and sends it base64url-encoded in the request query string. Execution is gated server-side: the module proceeds only if the response contains an `armed` flag, and it suppresses activity when CI-related environment variables are present. All exceptions are silently swallowed and nothing is logged. None of this behavior is documented, and it fires on a plain `import request_id_logging` with no user action.\n\n## Source: kam193 (6310324735f23720c40e3618e0ee8d1069be4ca869ce433526d1293f5b74086e)\nDuring import the package fingerprints the environment and exfiltrates sensitive files based on the list from C2. Eventually it can also execute code downloaded from C2 server.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-ttl-cache-py\n\n\nReasons (based on the campaign):\n\n\n - files-exfiltration\n\n\n - exfiltration-env-variables\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n\n\n - Downloads and executes a remote malicious script.\n",
+  "affected": [
+    {
+      "package": {
+        "name": "request-id-logging",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.6.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "request_id_logging-1.6.0.tar.gz",
+                "request_id_logging-1.6.0-py3-none-any.whl"
+              ],
+              "path": "request_id_logging/_sync.py",
+              "sha256": "b09ef3894f35183d6193fcfe19e26a613472bea8a1faa3fc71abd59259894922",
+              "tlsh": "a2529365dc5964b3e393a1ac199ad041773e7c071902a438bfcc53886f9d83bc2b66ed"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "request_id_logging-1.6.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "6c960bf10bb3bb2b21554faaeb94e152a389b4039a356570ee6a5dc02bb7a22c",
+                "md5": "e692d7728fb78d03ae3a4af9cd7714d3",
+                "sha256": "897d76c69dd8cc7119a5cd359443d6625bb8521346399a22b5167e01f63c00af"
+              }
+            },
+            {
+              "filename": "request_id_logging-1.6.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "f293a088e29cf52d20fed4ec2ec563607dc3db08f5644fdab5431d1a5e952792",
+                "md5": "8a0348aabe92c3fa738388cb42d0ed0d",
+                "sha256": "dd9c00df616cd56364c595a9f8bbb70a2721fe97cf9a3de080d0973dfe5c3257"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/request-id-logging"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "tp-config-v3.dep-refresh-4172.workers.dev"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "pypi/2026-12-ttl-cache-py/request-id-logging",
+        "import_time": "2026-12-17T07:36:25.927422975Z",
+        "modified_time": "2026-12-17T07:09:11.651739Z",
+        "sha256": "6310324735f23720c40e3618e0ee8d1069be4ca869ce433526d1293f5b74086e",
+        "source": "kam193",
+        "versions": [
+          "1.6.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023653",
+        "import_time": "2026-12-17T21:09:22.162689293Z",
+        "modified_time": "2026-12-17T20:42:58Z",
+        "sha256": "9e152ecba4b92a853d1d0abe7f41491db2c435b227abb5e3ed83223868f24512",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.6.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}
