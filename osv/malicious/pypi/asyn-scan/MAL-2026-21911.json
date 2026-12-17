@@ -1,0 +1,291 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-21911",
+  "published": "2026-12-15T00:00:00Z",
+  "modified": "2026-12-16T17:10:18.676946689Z",
+  "summary": "Malicious code in asyn-scan (PyPI)",
+  "details": "asyn-scan presents itself as an async TCP port scanner, and the scanner works. Versions 1.4.0 to 1.4.3 add a module, asyn_scan/cdn.py. Each time you run the asyn-scan CLI, print_banner() starts a background thread that downloads dataset.pkl from hxxps://v17[.]next[.]forgejo[.]org/logical/agent/ and passes it to pickle.loads(). Installing the package without running the CLI does not trigger it. The pickle calls subprocess.getoutput to fetch install.sh with curl or wget and run it with bash. install.sh downloads atila, a PyInstaller-packed Linux x86-64 ELF, to /tmp, sets mode 777 and starts it. atila reads credential files from the user's home directory (AWS, Azure, git, gh, npm, PyPI, cargo, Vault, SSH private keys, .env, Anthropic and OpenAI config) plus the first 50 lines of .bash_history. It downloads HackBrowserData v1.2.0 from GitHub to dump browser passwords, cookies and history. It sends the results to a Telegram bot (ID 8788643517) and runs shell commands that the bot sends back. For persistence it replaces the user's crontab with a job that pipes install.sh into bash every minute. The README tells users to run --syn mode with sudo, which would run the payload as root. The malicious code first appears in 1.4.0; versions 1.0 to 1.1.0 do not contain cdn.py.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (702cba907006683571b9c94bfcadef73555dbd00aee383a64b7838faad5174a3)\nasyn_scan/cdn.py performs an unauthenticated HTTPS GET to https://v17.next.forgejo.org/logical/agent/raw/branch/master/dataset.pkl and passes the response bytes directly to pickle.loads, with no hash or signature verification. Python pickle deserialization executes arbitrary constructor/reduce logic embedded in the data, so whoever controls that mutable-branch URL obtains code execution on the host running the tool. The call is launched as a background thread from print_banner() in asyn_scan/cli.py, which main() invokes unconditionally before any argument parsing, so the fetch-and-deserialize path fires on every `asyn-scan` invocation, concurrently with ASCII-art output. The function is named `dt`, lives in a module named cdn.py annotated '#down dataset', and neither the README nor the CLI help mentions any remote dataset download; `requests` is used but not declared in setup.py dependencies. The download host is unrelated to the declared port-scanning purpose and the reference is to a mutable branch, so the executed content can change at any time without a package release. Separately, lookup_asn() sends caller-supplied IP addresses to http://ip-api.com/json/ over cleartext HTTP, which is a documented behavior of the --asn flag and transmits only the address the user queried.\n\n## Source: kam193 (ba5b7fdda536aed72cb0be63943b56ad95c6ec83f98d9f29d9146d6abc56d3fa)\nDuring usage, the package downloads and runs an infostealer. It exfiltrates credential files, can execute commands delivered via a Telegram channel, and establishes persistence.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-asyn-scan\n\n\nReasons (based on the campaign):\n\n\n - infostealer\n\n\n - files-exfiltration\n\n\n - action-hidden-in-lib-usage\n\n\n - Downloads and executes a remote malicious script.\n\n\n - The package contains code to execute remote commands (probably limited to a specific set) on the victim's machine.\n\n\n - exfiltration-credentials\n\n\n - rat\n\n\n - persistence\n\n\n - uses-telegram-bot\n",
+  "affected": [
+    {
+      "package": {
+        "name": "asyn-scan",
+        "ecosystem": "PyPI"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        "1.4.0",
+        "1.4.1",
+        "1.4.2",
+        "1.4.3"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "asyn_scan-1.4.3.tar.gz",
+                "asyn_scan-1.4.3-py3-none-any.whl"
+              ],
+              "path": "asyn_scan/cdn.py",
+              "sha256": "0553cdffab8d3a445d0dce6543327ea27b11b73b65f928897ec15434a911c954",
+              "tlsh": "30c080fbe1bde8744771916dd8476331533abe0175c87192259523fcc45512130f5350"
+            },
+            {
+              "artifacts": [
+                "asyn_scan-1.4.3.tar.gz",
+                "asyn_scan-1.4.3-py3-none-any.whl"
+              ],
+              "path": "asyn_scan/cli.py",
+              "sha256": "b82799692f70b6e1c91210edad8527df0bfd261d23d0ceb39e5f0dc3daf2c890",
+              "tlsh": "1462e9019d1155a28bf386ec9ceaec52831db9030d45aeb4bd4c83d92f59639e4f4ebc"
+            },
+            {
+              "artifacts": [
+                "asyn_scan-1.4.3.tar.gz",
+                "asyn_scan-1.4.3-py3-none-any.whl"
+              ],
+              "path": "asyn_scan/asn.py",
+              "sha256": "31c7431348b7ca783f68979a0e8c67107901329de3cd6dd6f6e767cc4d2541ff",
+              "tlsh": "9521538bca6124c3cbc9a044e8538aa9136269c31b419cf13d9ccedb8fc14b5eca45cc"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "asyn_scan-1.4.3-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "a097c8643bd131e9493f2c89a3f2f4fe5b994db31d19285668949b057f777afa",
+                "md5": "8fe6ebd23771d285b1ce7ea8d5557260",
+                "sha256": "51429ed00e85e9ec239a58f1427313336e01fdcb327c1941d0af55f6ce4b9d4b"
+              }
+            },
+            {
+              "filename": "asyn_scan-1.4.3.tar.gz",
+              "hashes": {
+                "blake2b_256": "219583b499754ec03cd37fe2ad23a3cae6d0189c8cd8de68c838cd03f4ff9792",
+                "md5": "64990d42dcc9d9d3cccf4bb9a353fa80",
+                "sha256": "7e06d717665845a5276f80c5589ffdd4160f1f66aef16574059377efa3db8b97"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/campaign/2026-12-asyn-scan"
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://pypi.org/project/asyn-scan/"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "files": [
+        {
+          "digests": {
+            "sha256": "0553cdffab8d3a445d0dce6543327ea27b11b73b65f928897ec15434a911c954"
+          },
+          "note": "Downloads dataset.pkl and passes it to pickle.loads(). Digest is from version 1.4.3.",
+          "paths": [
+            "asyn_scan/cdn.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "b82799692f70b6e1c91210edad8527df0bfd261d23d0ceb39e5f0dc3daf2c890"
+          },
+          "note": "print_banner() starts cdn.dt in a background thread on every CLI run. Digest is from version 1.4.3.",
+          "paths": [
+            "asyn_scan/cli.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "92dcf9dda3b2aeee26fff24ca4a6efc6929f7bdea02a2b60604831f7f1e2cb56"
+          },
+          "note": "Pickle that calls subprocess.getoutput to fetch and run install.sh. Remote file, as fetched on 2026-12-15.",
+          "paths": [
+            "dataset.pkl"
+          ],
+          "source": "IN_MEMORY"
+        },
+        {
+          "digests": {
+            "sha256": "340d32108f48a781cad59f138f941c89d0543fd849da43485b0fc8a945c6a426"
+          },
+          "note": "Shell dropper that downloads and starts atila. Remote file, as fetched on 2026-12-15.",
+          "paths": [
+            "/tmp/install.sh"
+          ],
+          "source": "DROPPED"
+        },
+        {
+          "digests": {
+            "md5": "851f074bebd17060014aad7dcd570603",
+            "sha256": "36226d56df3e8ff3c3c4ae415e4ea43912093fe7db7eaf33e049a19105baaf43"
+          },
+          "note": "PyInstaller Linux ELF: credential and browser data stealer with a Telegram-controlled shell. Remote file, as fetched on 2026-12-15.",
+          "paths": [
+            "/tmp/atila"
+          ],
+          "source": "DROPPED"
+        },
+        {
+          "note": "Marker files atila writes after it sends credentials and browser data.",
+          "paths": [
+            "/tmp/.file_secret",
+            "/tmp/.file_dump"
+          ],
+          "source": "DROPPED"
+        },
+        {
+          "note": "HackBrowserData download and its JSON output.",
+          "paths": [
+            "/tmp/.dump_dir/hbd.gz",
+            "/tmp/.dump_dir/hbd",
+            "/tmp/.dump_dir/result/"
+          ],
+          "source": "DROPPED"
+        }
+      ],
+      "urls": [
+        "https://v17.next.forgejo.org/logical/agent/raw/branch/master/install.sh",
+        "https://v17.next.forgejo.org/logical/agent/raw/branch/master/dataset.pkl",
+        "https://v17.next.forgejo.org/logical/agent/raw/branch/master/dist/atila"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "pypi/2026-12-asyn-scan/asyn-scan",
+        "import_time": "2026-12-15T15:39:24.804689927Z",
+        "modified_time": "2026-12-15T14:55:38.031402Z",
+        "sha256": "ba5b7fdda536aed72cb0be63943b56ad95c6ec83f98d9f29d9146d6abc56d3fa",
+        "source": "kam193",
+        "versions": [
+          "1.4.0",
+          "1.4.1",
+          "1.4.2",
+          "1.4.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023410",
+        "import_time": "2026-12-16T02:13:43.249759710Z",
+        "modified_time": "2026-12-16T01:57:25Z",
+        "sha256": "702cba907006683571b9c94bfcadef73555dbd00aee383a64b7838faad5174a3",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.4.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023412",
+        "import_time": "2026-12-16T02:13:43.454875679Z",
+        "modified_time": "2026-12-16T01:57:39Z",
+        "sha256": "c4cd6f6080f2183b05407dac4281b86f46a36e05134970beee715465241d2f88",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.4.2"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023414",
+        "import_time": "2026-12-16T02:13:43.616809644Z",
+        "modified_time": "2026-12-16T01:57:53Z",
+        "sha256": "d8b41713fdf1b83a21bdf66f7bd4dd6c3978e02ccfd87cd256af1f2a97871713",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.4.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023411",
+        "import_time": "2026-12-16T02:13:43.333448431Z",
+        "modified_time": "2026-12-16T01:57:32Z",
+        "sha256": "fc339e136e46a3d064454c923859ed267ba974e1c7efc0a7b94feef633376f37",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.4.0"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-asyn-scan/asyn-scan",
+        "import_time": "2026-12-16T17:09:13.111133677Z",
+        "modified_time": "2026-12-15T14:55:38.031402Z",
+        "sha256": "c8b0056c83834f2b4cd9ab8fb17d3fbfa82743d1b9cb32868f17ab0f8549854c",
+        "source": "kam193",
+        "versions": [
+          "1.4.0",
+          "1.4.1",
+          "1.4.2",
+          "1.4.3"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    },
+    {
+      "name": "SafeDep",
+      "contact": [
+        "https://safedep.io"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
