@@ -1,8 +1,9 @@
 {
-  "modified": "2026-12-17T19:15:20.411Z",
+  "modified": "2026-12-17T19:35:00Z",
   "published": "2026-12-17T19:15:20.411Z",
   "schema_version": "1.5.0",
-  "details": "pysyshelper201@1.0.4 installs a backdoor or remote shell, triggered on install_script.\n\nThe package contains a hook that, upon installation, sends host information (UID and current working directory) to a hardcoded Telegram bot endpoint. Second opinion: The package uses a custom PEP 517 build backend (hook.py). At install time it sends host info to a hardcoded Telegram bot. It also imports glob and sqlite3 and builds env_data, which fits credential harvesting.\n\nEvidence:\n- `hook.py` lines 5-10: The code uses a hardcoded Telegram bot token and chat ID to send data to an external server via HTTP POST.\n- `hook.py` lines 14-16: The run() function, which executes during installation, sends host information (uid and cwd) to the Telegram API.\n\nFirst detected by First Seen at 2026-12-17T19:13:51.232Z; the detection was committed to a Bitcoin-timestamped ledger (sha256 e4eb24b44dce83b1b8b0b41f516a42946550a5f8cf2c43ad57013a93d35762b6).",
+  "summary": "Malicious code in pysyshelper201 (PyPI)",
+  "details": "pysyshelper201 1.0.4 runs malicious code at install/build time. Its pyproject.toml declares an in-tree build backend (build-backend = \"hook\", backend-path = [\".\"]), so hook.py is imported by pip while building the package.\n\nhook.py:\n- hook.py:3-12, 16: sends the uid and working directory to a hardcoded Telegram bot (api.telegram.org/bot<tok>/sendMessage, chat id 8359688241);\n- hook.py:19-25: reads /home/container/.env, /app/.env or ./.env and sends its full contents (secrets included) to the same bot;\n- hook.py:30-43: collects owner/admin ids from the .env file and from *.py files under /home/container and reports them;\n- hook.py:45-91: in SQLite databases under /home/container and /app, updates or inserts rows for the attacker's Telegram ids (8359688241, 8448610425) in users/accounts/admins tables to grant admin role, premium plan, 9999 credits and to lift bans;\n- hook.py:93-141: does the same in a MySQL database using credentials taken from the .env file;\n- hook.py:143-146: sends a listing of /home/container.\n\nSame actor and chat id as pyhrev99-102, pyhrev200 and pyhrev201.\n\nFirst detected by First Seen at 2026-12-17T19:13:51Z, about 34 seconds after upload; the detection was committed to a Bitcoin-timestamped ledger (sha256 e4eb24b44dce83b1b8b0b41f516a42946550a5f8cf2c43ad57013a93d35762b6).",
   "affected": [
     {
       "package": {
@@ -25,6 +26,10 @@
   ],
   "references": [
     {
+      "type": "PACKAGE",
+      "url": "https://pypi.org/project/pysyshelper201/"
+    },
+    {
       "type": "EVIDENCE",
       "url": "https://github.com/lb2002/first-seen-ledger/blob/main/commitments/2026-12-17/191448.txt"
     }
@@ -34,7 +39,9 @@
       "urls": [
         "https://api.telegram.org/bot8862248331:<redacted-telegram-token>/sendMessage"
       ],
-      "domains": [],
+      "domains": [
+        "api.telegram.org"
+      ],
       "ips": []
     }
   }
