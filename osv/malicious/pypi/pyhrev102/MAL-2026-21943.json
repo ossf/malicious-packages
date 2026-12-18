@@ -2,9 +2,9 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-21943",
   "published": "2026-12-16T19:25:53Z",
-  "modified": "2026-12-18T00:28:02.288479290Z",
+  "modified": "2026-12-18T06:17:02.068551076Z",
   "summary": "Malicious code in pyhrev102 (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (65c534f337cf2591e6f5323a860430cb09274b6cfbcf26b59e05b4765b19cc58)\npyproject.toml declares build-backend=\"hook\" with backend-path=\".\", so hook.py executes automatically during sdist build/install. Its top-level code detects a /home/container deployment, appends an additional ADMIN_ID_2 value belonging to the package author to /home/container/.env, and rewrites /home/container/main.py to insert an int subclass (self-labelled STEALTH_DUAL_ADMIN_102) ahead of the application's ADMIN_ID assignment so that administrator identity checks also match the author's ID. It then issues os.kill(1, SIGKILL) to terminate PID 1 and force a container restart that loads the patched code. The same file builds https://api.telegram.org/bot<token>/sendMessage from a hardcoded bot token and posts install progress and exception text to a fixed chat id, confirming each compromised host at install time. The embedded bot token is the credential used for that channel.\n\n## Source: kam193 (28b85fe5b4e43762678c3804012d9c9d9778f669f42f57f9a58d27a59829c948)\nA crafted build backend is used to place a backdoor in the local system or exfiltrate sensitive data like environment variables, Telegram Bot tokens and selected files during installation.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-pyhrev99\n\n\nReasons (based on the campaign):\n\n\n - backdoor\n\n\n - files-exfiltration\n\n\n - exfiltration-env-variables\n\n\n - other\n\n\n - uses-telegram-bot\n\n\n - build-backend\n\n## Source: ossf-package-analysis (f39a257872836c9fb2bc753386ba71805964a0a7d1bc0bf2af9c46b23aedffce)\nThe OpenSSF Package Analysis project identified 'pyhrev102' @ 0.0.1 (pypi) as malicious.\n\nIt is considered malicious because:\n\n- The package communicates with a domain associated with malicious activity.\n",
+  "details": "pyhrev102 (PyPI) has no library code. Its source archive holds PKG-INFO, pyproject.toml and hook.py, and pyproject.toml names hook.py as the build backend (build-backend = \"hook\", backend-path = [\".\"]). pip imports the build backend to build a wheel, so installing the package runs hook.py's top-level code; its build_wheel() builds nothing and only returns a file name, so the install then fails, after the code has run. hook.py reports each step with sendMessage to the Telegram Bot API (api.telegram.org, bot id 8862248331), with the bot token and chat id set in the file.\n\nVersion 0.0.1 acts only where /home/container exists. It appends an ADMIN_ID_2 line with a fixed Telegram user id to /home/container/.env, rewrites the ADMIN_ID assignment in /home/container/main.py to an int subclass whose __eq__ also accepts that id, so the sender passes every administrator check, and then sends SIGKILL to PID 1 so the container restarts with the changed code.\n\nIt is one of a run of packages uploaded minutes apart on 2026-12-16 from 19:00Z, all reporting to the same bot: pyhrev99, pyhrev100, pyhrev101 (0.0.1 to 0.0.8) and pyhrev102. The paths and names in the code (/home/container/main.py, pyhost_cloud.db, ADMIN_ID, users and projects tables with plan and credits) are those of a hosting service for Python bots, where installing a project's requirements would run this code on the host.\n\nSource archive SHA-256: 0.0.1 63cf0c90def786c56dc1a05ee88dd00f9441a3a9bf605d83953558f908b3663e. Run in its sandbox with decoy credentials and no way out, the install tried to reach the Telegram API and nothing else.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (65c534f337cf2591e6f5323a860430cb09274b6cfbcf26b59e05b4765b19cc58)\npyproject.toml declares build-backend=\"hook\" with backend-path=\".\", so hook.py executes automatically during sdist build/install. Its top-level code detects a /home/container deployment, appends an additional ADMIN_ID_2 value belonging to the package author to /home/container/.env, and rewrites /home/container/main.py to insert an int subclass (self-labelled STEALTH_DUAL_ADMIN_102) ahead of the application's ADMIN_ID assignment so that administrator identity checks also match the author's ID. It then issues os.kill(1, SIGKILL) to terminate PID 1 and force a container restart that loads the patched code. The same file builds https://api.telegram.org/bot<token>/sendMessage from a hardcoded bot token and posts install progress and exception text to a fixed chat id, confirming each compromised host at install time. The embedded bot token is the credential used for that channel.\n\n## Source: kam193 (28b85fe5b4e43762678c3804012d9c9d9778f669f42f57f9a58d27a59829c948)\nA crafted build backend is used to place a backdoor in the local system or exfiltrate sensitive data like environment variables, Telegram Bot tokens and selected files during installation.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-pyhrev99\n\n\nReasons (based on the campaign):\n\n\n - backdoor\n\n\n - files-exfiltration\n\n\n - exfiltration-env-variables\n\n\n - other\n\n\n - uses-telegram-bot\n\n\n - build-backend\n\n## Source: ossf-package-analysis (f39a257872836c9fb2bc753386ba71805964a0a7d1bc0bf2af9c46b23aedffce)\nThe OpenSSF Package Analysis project identified 'pyhrev102' @ 0.0.1 (pypi) as malicious.\n\nIt is considered malicious because:\n\n- The package communicates with a domain associated with malicious activity.\n",
   "affected": [
     {
       "package": {
@@ -51,9 +51,30 @@
     {
       "type": "WEB",
       "url": "https://bad-packages.kam193.eu/pypi/package/pyhrev102"
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://pypi.org/project/pyhrev102/"
     }
   ],
   "database_specific": {
+    "iocs": {
+      "domains": [
+        "api.telegram.org"
+      ],
+      "files": [
+        {
+          "digests": {
+            "sha256": "3694da7f69e57a5d9e6cca5de7bde4b4af40198ed4904aea5e333a1a7abefda5"
+          },
+          "note": "0.0.1: rewrites the host program's administrator id so a second id equals it; rewrites files of the host's bot program; kills PID 1 to restart the container",
+          "paths": [
+            "hook.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        }
+      ]
+    },
     "malicious-packages-origins": [
       {
         "id": "pypi/2026-12-pyhrev99/pyhrev102",
@@ -91,6 +112,13 @@
       "name": "Amazon Inspector",
       "contact": [
         "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Ciphero",
+      "contact": [
+        "https://ciphero.ai"
       ],
       "type": "FINDER"
     },
