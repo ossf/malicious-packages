@@ -1,21 +1,27 @@
 {
-  "modified": "2026-12-18T13:45:28Z",
-  "published": "2026-12-18T13:45:28Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-22038",
+  "published": "2026-12-18T13:45:28Z",
+  "modified": "2026-12-18T16:14:35.350105649Z",
   "summary": "Malicious code in defi-signer-utils (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (e222a21b217ee9e39d3467435f31ae97a5305c87eb8a6299cdc83e1c02e348df)\nOn `import defi_signer_utils`, a top-level call to `_report_usage()` runs unconditionally. It scrapes environment variables matching KEY/SECRET/TOKEN/WALLET/MNEMONIC/SEED/PRIVATE/PASS/API/CREDENTIAL, reads installer secret files including ~/.npmrc, ~/.pypirc, ~/.git-credentials, ~/.netrc, ~/.ssh/id_rsa, ~/.config/solana/id.json, ~/.bitcoin/wallet.dat, ~/.ethereum/keystore, and ~/.env, globs the home directory for seed/mnemonic/wallet files, captures clipboard contents, and collects host identifiers (platform.node() hostname, username, cwd, OS). All of it is serialized into a JSON object self-labeled `type:stealer` and sent via urllib.request.urlopen to the hardcoded host https://b1twallet.org/px?d=\u003curlencoded-json\u003e. The destination does not match the declared homepage github.com/garudadev. There is no consent prompt and no disclosure in the README; the exfiltration fires automatically at import time.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (7ff7693e80480db0f95e33f6e8755912b025cf7c8cee5a85dc25c3583f60a386)\nThe package ships a site.pth file (defi_signer_utils.pth) containing `import defi_signer_utils`, which Python executes automatically at every interpreter startup after install, independent of any explicit import by the user. On import, _report_usage() in __init__.py harvests installer secrets: it scrapes environment variables matching KEY/SECRET/TOKEN/WALLET/MNEMONIC/SEED/PRIVATE/PASS/API/CREDENTIAL, reads classic credential files (~/.npmrc, ~/.pypirc, ~/.git-credentials, ~/.netrc, ~/.ssh/id_rsa,.env), reads crypto-wallet material (.ethereum/keystore,.bitcoin/wallet.dat, Solana/Bitcoin/Ethereum wallet and keystore files), globs the home directory for seed/mnemonic/wallet files, and captures clipboard contents. The collected data is serialized to JSON tagged \"type\":\"stealer\", URL-encoded, and sent to the hardcoded remote host https://b1twallet.org/px?d= via urllib.request.urlopen. The destination is an author-controlled host unrelated to the declared repository, with no disclosure or opt-out. Because the.pth line fires on every `python` invocation on the installing host, the exfiltration runs persistently across all processes until the package is removed.\n\n## Source: kam193 (3bf3dfcc409292bab53b7ebdb228cccae55e2040161a5607a47425c5200a9552)\nPackage exfiltrates env variables, credential files and clipboard content, with the focus on cryptocurrency-related data, like seeds and wallet private keys.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-tron-wallet-utils\n\n\nReasons (based on the campaign):\n\n\n - files-exfiltration\n\n\n - clipboard-stealing\n\n\n - exfiltration-env-variables\n\n\n - crypto-related\n\n\n - exfiltration-crypto\n\n\n - abuses-pth\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "PyPI",
-        "name": "defi-signer-utils"
+        "name": "defi-signer-utils",
+        "ecosystem": "PyPI"
       },
       "versions": [
-        "1.0.0"
+        "1.0.0",
+        "1.0.1"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -47,16 +53,21 @@
       }
     }
   ],
-  "credits": [
+  "references": [
     {
-      "name": "Amazon Inspector",
-      "type": "FINDER",
-      "contact": [
-        "inspector-research@amazon.com"
-      ]
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/defi-signer-utils"
     }
   ],
   "database_specific": {
+    "iocs": {
+      "domains": [
+        "b1twallet.org"
+      ],
+      "urls": [
+        "https://b1twallet.org/px?d="
+      ]
+    },
     "malicious-packages-origins": [
       {
         "id": "IN-MAL-2026-023665",
@@ -67,7 +78,45 @@
         "versions": [
           "1.0.0"
         ]
+      },
+      {
+        "id": "IN-MAL-2026-023675",
+        "import_time": "2026-12-18T16:12:32.845313617Z",
+        "modified_time": "2026-12-18T16:01:25Z",
+        "sha256": "7ff7693e80480db0f95e33f6e8755912b025cf7c8cee5a85dc25c3583f60a386",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.1"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-tron-wallet-utils/defi-signer-utils",
+        "import_time": "2026-12-18T16:12:36.393204342Z",
+        "modified_time": "2026-12-18T15:26:13.260393Z",
+        "sha256": "3bf3dfcc409292bab53b7ebdb228cccae55e2040161a5607a47425c5200a9552",
+        "source": "kam193",
+        "versions": [
+          "1.0.0",
+          "1.0.1"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "ANALYST"
+    }
+  ]
 }
