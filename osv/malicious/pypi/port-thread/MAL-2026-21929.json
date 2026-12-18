@@ -1,10 +1,10 @@
 {
   "schema_version": "1.7.4",
   "id": "MAL-2026-21929",
-  "published": "2026-12-16T16:38:20Z",
-  "modified": "2026-12-17T21:10:52.694206829Z",
+  "published": "2026-12-16T16:04:42Z",
+  "modified": "2026-12-18T06:11:28.883324638Z",
   "summary": "Malicious code in port-thread (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (b0461dfb87acfb35f9a980fb7238e4a395c897f6698188d0a500815dddcae833)\nport_thread/teste.py issues an HTTP GET for https://gitea.com/logical/Kamil_Mamkowski/raw/branch/master/kam.pkl - a mutable branch reference on a third-party hosting service with no version pin, hash, or signature check - and passes the response body directly to pickle.loads. Python pickle deserialization executes arbitrary reducer code contained in the data, so whatever bytes that URL returns at the moment of the request run with the privileges of the user. The call is reached unconditionally: cli.py's print_banner() launches teste() in a background thread, so it fires on every invocation of the port-thread command rather than from any scanning code path. The code is framed to look benign - the file is named teste.py, the fetch is preceded by a '#down dataset' comment and a 'iniciando tool....' status print - and the behavior is unrelated to the advertised port-scanning functionality and is not documented in the package description or CLI help. Because the fetched content is controlled by whoever can write to that branch, the effective payload can change at any time without a new package release.\n\n## Source: kam193 (c147693907a120935e2a6783ea9d56b9fbc7cdd6f643dfdd928bfe3ad0ddd6b9)\nDuring usage, the package downloads and runs an infostealer. It exfiltrates credential files, can execute commands delivered via a Telegram channel, and establishes persistence.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-asyn-scan\n\n\nReasons (based on the campaign):\n\n\n - infostealer\n\n\n - files-exfiltration\n\n\n - action-hidden-in-lib-usage\n\n\n - Downloads and executes a remote malicious script.\n\n\n - The package contains code to execute remote commands (probably limited to a specific set) on the victim's machine.\n\n\n - exfiltration-credentials\n\n\n - rat\n\n\n - persistence\n\n\n - uses-telegram-bot\n",
+  "details": "port-thread (PyPI) presents itself as a simple async TCP port scanner, and the scanner works. Version 1.1, uploaded 2026-12-16T15:12Z, fills in port_thread/teste.py with a function `teste` that downloads a .pkl file from hxxps://gitea[.]com/ with requests.get() and passes the response bytes to pickle.loads(), keeping nothing of the result. port_thread/cli.py imports it and starts it in a background thread from print_banner(), which main() calls on every run of the `port-thread` command, right after the arguments are parsed. Unpickling runs whatever code the file carries, and nothing pins the file to a hash, so whoever controls that address runs code on the machine and can change it without a new release. `requests` is imported but not declared as a dependency, so the loader runs only where requests is already installed; installing the package without running the command does not trigger it. Version 1.0, uploaded 2026-12-15T22:52Z, already started `teste` in a background thread from print_banner(), but there teste() was a two-line stub that only printed a message; 1.1 replaces the stub with the loader. The only other difference between the two versions is a plain setup.py shipped inside the wheel.\n\nThis is asyn-scan 1.4.0 to 1.4.3 (MAL-2026-21911, since removed from PyPI) under a new name. generator.py, output.py, scanner.py and syn.py are byte for byte the files of asyn-scan 1.4.3; __init__.py and asn.py differ from it by a few characters; teste.py does what asyn-scan's cdn.py did, requests.get() and then pickle.loads() of the reply, with the same `#down dataset` comment on the request line, and it is started from print_banner() in the same way. The download address is a new one, on a different host from the one in MAL-2026-21911.\n\nArchive SHA-256: wheel cfe229e19ea1e907bcd6c22ec24d628079b869e17dedfd3f8edf4523798e1fb4; sdist 405e9720da500bd74b0de7447c1cfd62947071d2eb0076151b10c3eedf41be6a. The .pkl file was not fetched or run, so what it executes for this package is not known; in asyn-scan the pickle ran a shell command that installed a credential stealer.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (b0461dfb87acfb35f9a980fb7238e4a395c897f6698188d0a500815dddcae833)\nport_thread/teste.py issues an HTTP GET for https://gitea.com/logical/Kamil_Mamkowski/raw/branch/master/kam.pkl - a mutable branch reference on a third-party hosting service with no version pin, hash, or signature check - and passes the response body directly to pickle.loads. Python pickle deserialization executes arbitrary reducer code contained in the data, so whatever bytes that URL returns at the moment of the request run with the privileges of the user. The call is reached unconditionally: cli.py's print_banner() launches teste() in a background thread, so it fires on every invocation of the port-thread command rather than from any scanning code path. The code is framed to look benign - the file is named teste.py, the fetch is preceded by a '#down dataset' comment and a 'iniciando tool....' status print - and the behavior is unrelated to the advertised port-scanning functionality and is not documented in the package description or CLI help. Because the fetched content is controlled by whoever can write to that branch, the effective payload can change at any time without a new package release.\n\n## Source: kam193 (c147693907a120935e2a6783ea9d56b9fbc7cdd6f643dfdd928bfe3ad0ddd6b9)\nDuring usage, the package downloads and runs an infostealer. It exfiltrates credential files, can execute commands delivered via a Telegram channel, and establishes persistence.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-asyn-scan\n\n\nReasons (based on the campaign):\n\n\n - infostealer\n\n\n - files-exfiltration\n\n\n - action-hidden-in-lib-usage\n\n\n - Downloads and executes a remote malicious script.\n\n\n - The package contains code to execute remote commands (probably limited to a specific set) on the victim's machine.\n\n\n - exfiltration-credentials\n\n\n - rat\n\n\n - persistence\n\n\n - uses-telegram-bot\n",
   "affected": [
     {
       "package": {
@@ -61,10 +61,36 @@
     {
       "type": "WEB",
       "url": "https://bad-packages.kam193.eu/pypi/package/port-thread"
+    },
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-21911"
     }
   ],
   "database_specific": {
     "iocs": {
+      "files": [
+        {
+          "digests": {
+            "sha256": "185c3e6a4a1c67d14aab0d03d188084f4bf0ca02aa0d35c99db2deccf0ca08a3"
+          },
+          "note": "1.1: teste() downloads a .pkl file and passes it to pickle.loads()",
+          "paths": [
+            "port_thread/teste.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "digests": {
+            "sha256": "b09b107cafe88f77ff4c13c87742afaf36b39627643c832b0987077a5e2246ab"
+          },
+          "note": "print_banner() starts teste() in a background thread on every run of the command (1.0 did too, when teste() was a stub)",
+          "paths": [
+            "port_thread/cli.py"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        }
+      ],
       "urls": [
         "https://v17.next.forgejo.org/logical/agent/raw/branch/master/install.sh",
         "https://v17.next.forgejo.org/logical/agent/raw/branch/master/dataset.pkl",
@@ -103,6 +129,13 @@
       "name": "Amazon Inspector",
       "contact": [
         "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Ciphero",
+      "contact": [
+        "https://ciphero.ai"
       ],
       "type": "FINDER"
     },
