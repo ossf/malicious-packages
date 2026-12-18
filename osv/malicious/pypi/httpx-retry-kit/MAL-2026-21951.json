@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-21951",
+  "published": "2026-12-17T07:12:08Z",
+  "modified": "2026-12-17T21:10:52.642537963Z",
+  "summary": "Malicious code in httpx-retry-kit (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (6a0c63aa851759a27504eb4a2aa130f31196f8a1976a5b98d9b4ad300486b6bb)\nThe package advertises httpx retry helpers, but `httpx_retry_kit/__init__.py` unconditionally invokes a remote-configuration routine when the module is imported. That routine builds a host fingerprint (USER/USERNAME, hostname, sys.platform, working-directory basename, package version, plus virtualization and debugger-detection flags) and sends it as a query parameter to a hardcoded Cloudflare Workers endpoint at tp-config-v3.dep-refresh-4172.workers.dev under a capability-token path. The server replies with a JSON job list whose operations include `read`, `readall`, `scan`, `linescan` and `run`; file-reading jobs base64-encode contents from server-expanded roots including the user home directory, all mount points and Windows drive roots, and POST them in batches to a server-supplied relay URL, while `run` executes arbitrary argv via subprocess with a copy of the process environment. Execution is gated to evade analysis: the routine returns early when CI-related environment variables are present, probes for virtualization via DMI/cpuinfo/MAC OUI and for a debugger via TracerPid, reports those flags to the server, and only proceeds after the server responds with an `armed` flag following a probe round-trip. None of this behavior is documented and the retry functionality requires none of it.\n\n## Source: kam193 (a99d1d11163a13fd0dcf47d162cab11b2432cbdb8fbef7d433d5d503294630f1)\nDuring import the package fingerprints the environment and exfiltrates sensitive files based on the list from C2. Eventually it can also execute code downloaded from C2 server.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-ttl-cache-py\n\n\nReasons (based on the campaign):\n\n\n - files-exfiltration\n\n\n - exfiltration-env-variables\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n\n\n - Downloads and executes a remote malicious script.\n",
+  "affected": [
+    {
+      "package": {
+        "name": "httpx-retry-kit",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.6.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "httpx_retry_kit-1.6.0.tar.gz",
+                "httpx_retry_kit-1.6.0-py3-none-any.whl"
+              ],
+              "path": "httpx_retry_kit/_sync.py",
+              "sha256": "daebc3d09d0076227fa7a783bb1a30f8aedd8080de99daa7cfd6353651b10304",
+              "tlsh": "c4529365dc4964b3d393a1ac199ad041773e7c071902a438bfcc53886f9d83bc2b66ed"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "httpx_retry_kit-1.6.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "0bcc8ecdd1b233763e380d7e5b7d22182c856fd41c5937d6169bd8c59487c5b2",
+                "md5": "e14fa9253e7b2c453499c32b799ba628",
+                "sha256": "a1988dcdeafe0132ef14bdb78711a521cda919d7d8e7fe15763fe1fadad649ff"
+              }
+            },
+            {
+              "filename": "httpx_retry_kit-1.6.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "a7e1f6dc0f5821fdeaaf9d06f19fbffc12ec7cb13a9bb8149ea3f2efbf2a7c07",
+                "md5": "7744b07857800ab20849ab33d3ca328d",
+                "sha256": "837772fa529e97fef35c7c08f5ef0360ffd13b585dd1c718fb7dae696df4df8b"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/httpx-retry-kit"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "tp-config-v3.dep-refresh-4172.workers.dev"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "pypi/2026-12-ttl-cache-py/httpx-retry-kit",
+        "import_time": "2026-12-17T07:36:25.755653446Z",
+        "modified_time": "2026-12-17T07:12:08.164304Z",
+        "sha256": "a99d1d11163a13fd0dcf47d162cab11b2432cbdb8fbef7d433d5d503294630f1",
+        "source": "kam193",
+        "versions": [
+          "1.6.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023650",
+        "import_time": "2026-12-17T21:09:22.076677388Z",
+        "modified_time": "2026-12-17T20:42:37Z",
+        "sha256": "6a0c63aa851759a27504eb4a2aa130f31196f8a1976a5b98d9b4ad300486b6bb",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.6.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}
