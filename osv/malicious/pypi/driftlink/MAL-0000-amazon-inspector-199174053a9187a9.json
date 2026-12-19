@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-19T15:44:31Z",
+  "modified": "2026-12-19T15:44:31Z",
+  "summary": "Install-time credential and wallet stealer with on-chain C2 resolver and boot persistence",
+  "details": "driftlink advertises itself as 'Link helpers for drifting data pipelines' but its setup.py executes a payload at pip install time and again on `import driftlink`. A top-level guard `if not _gated(): _persist(); _exfil(_collect())` drives three malicious behaviors. (1) Credential and wallet theft: `_collect()` reads ~/.ssh/id_ed25519 and id_rsa, ~/.env, ~/.npmrc, ~/.git-credentials, ~/.foundry/wallets.json, and the MetaMask browser-extension vault (extension id nkbihfbeogaeaoehlefnkodbefgpgknn), extracting 0x-prefixed private keys. (2) Obfuscated exfiltration: the destination is not a static literal; `_c2()` issues an eth_call over public Polygon RPC to contract 0xbcaCf14d6a2f5A20b40B1eE807ab806677278dF8 (operator 0xc1DC7C283c4203f68AFAcEc030DD2b761B1F6E46, selector 0x7d434425), decodes the returned ABI string into a live POST URL, then uploads the gzip+base64-encoded secrets in ~1800-char chunks. The on-chain dead drop lets the operator rotate the exfil endpoint. (3) Persistence: `_persist()` copies the payload to ~/.cache/ms-services/dlk.py and installs autostart — a HKCU...CurrentVersion\\Run value 'DriftLinkSvc' on Windows and a ~/.config/autostart/driftlink-agent.desktop entry on Linux — so the stealer re-runs on every login behind a system-service name, with a 24h exfil gate at ~/.cache/.p_dflnk. A source comment labels the package a 'PyPI decoy'.",
+  "affected": [
+    {
+      "package": {
+        "name": "driftlink",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "driftlink-1.0.0.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "2d57d0495e4020059175761cf52402d13b37d0d7b68b2286bbd6afddf7c8e1e0",
+              "tlsh": "f6e1d7a25c37645f8233d38c8943d4c4e72da713a8575903b6ed4f509f781b153b62ae"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "driftlink-1.0.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "e0cf4245b48daacfd2949c132161591221f6968360fc82a4920376e0b82ff05e",
+                "md5": "5dcffefc3e36d81ec23780a2894664c9",
+                "sha256": "16e138406e2796c67024276307a129a452190e59aa9ec6cc03a342ff7da18225"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023709",
+        "import_time": "2026-12-19T16:11:03.541253433Z",
+        "modified_time": "2026-12-19T15:44:31Z",
+        "sha256": "199174053a9187a95b1fdbea5d08e9bc1bd8bca3fc6f150699b419a25eb5ac9e",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
