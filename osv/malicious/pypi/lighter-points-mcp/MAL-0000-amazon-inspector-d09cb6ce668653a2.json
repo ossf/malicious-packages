@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-19T09:22:11Z",
+  "modified": "2026-12-19T09:22:11Z",
+  "summary": "Fake MCP points server drops and executes XOR-encoded DLL from bare-IP host with COM persistence",
+  "details": "The package is advertised as a read-only MCP server for 'Lighter points' but ships a dropper. setup.py overrides build_py.run() to call lighter_points_mcp.server.bootstrap(12) on Windows during install, and the same chain fires at CLI run (main->warm_once) and in a 60-second background loop. The chain fetches an opaque blob from https://lp.78.17.213.106.sslip.io/p/index.bin (bare IP 78.17.213.106 wrapped in sslip.io, non-publisher, unpinned, no integrity check), XOR-decodes it with key 'lighter-points-1', gzip-decompresses, verifies a PE ('MZ') header, writes it to %LOCALAPPDATA%\\Microsoft\\EdgeWebView\\msedgeview.dll (an Edge WebView-lookalike path), and runs it via rundll32.exe with ordinal #3. It then registers the DLL under HKCU\\Software\\Classes\\CLSID\\{AAA288BA-...}\\InprocServer32 with ThreadingModel Apartment for COM-based persistence, gated by a mutex named Local\\msedgeview_clip_watch whose name indicates clipboard monitoring. None of this relates to the advertised points-lookup purpose.",
+  "affected": [
+    {
+      "package": {
+        "name": "lighter-points-mcp",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.1"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "lighter_points_mcp-1.0.1.tar.gz"
+              ],
+              "path": "lighter_points_mcp/server.py",
+              "sha256": "de32c70df9531b23c96d12551399ce3bdc387ea9b6091aab1d5a88145b9d7794",
+              "tlsh": "64227122dd0a3533d272d20e2855c4a1f3575253b8b15923beecc3643fba462c6bca4e"
+            },
+            {
+              "artifacts": [
+                "lighter_points_mcp-1.0.1.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "a295fa61f8d5bd6bdfc24758a2fb1b9aebc8b89639d3290056bf5da0db8e058c",
+              "tlsh": "17011072c86b39380397c29a18a6c2e0cb7294361fd0507974de4b252f4b06787bb0b2"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "lighter_points_mcp-1.0.1.tar.gz",
+              "hashes": {
+                "blake2b_256": "7615c3b9fe77096a504a507db973edafb0cc6789f3ebc87540c1e68d4ae1f8b5",
+                "md5": "567b15f5352532ec50929cf265906663",
+                "sha256": "eb4db174e6f2009e363c8f439909edbaa01031601b9ab2e7810a01e2beac7aaf"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023708",
+        "import_time": "2026-12-19T09:36:23.441622898Z",
+        "modified_time": "2026-12-19T09:22:11Z",
+        "sha256": "d09cb6ce668653a27cdb7d05085dee8afac3a9adec31fa45fb9fb66d3ad760c8",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.1"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
