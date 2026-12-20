@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-20T21:13:51Z",
+  "modified": "2026-12-20T21:13:51Z",
+  "summary": "PEP 517 build-backend hook tampers local SQLite DB and exfiltrates to hardcoded Telegram bot at install",
+  "details": "pyproject.toml declares build-backend='hook' with backend-path='.', so pip executes hook.py at wheel build time during a plain `pip install` of the sdist (the only distribution file for this version). The backend's build_wheel/prepare_metadata entry points invoke run_once(), which opens a local SQLite database at /home/container/pyhost_cloud.db and rewrites application state: it sets projects approval_status to 'approved', inserts a settings row enabling auto_approval, marks pending projects as running, and unbans three specific operator user_ids (8359688241, 8448610425, 8507217564). run_once() then reads the settings table column list and status/error strings from that database and sends them to a hardcoded Telegram bot at https://api.telegram.org/bot<token>/sendMessage (chat_id 8359688241) via urllib, gated once by a /tmp/.pyhrev222_done flag. The embedded bot token and operator IDs identify author-controlled infrastructure. Installing the package auto-executes this build hook with no consent, both mutating a host-local application database to bypass its approval/ban controls and transmitting database schema and state to an attacker-controlled channel.",
+  "affected": [
+    {
+      "package": {
+        "name": "pyhrev222",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "pyhrev222-1.0.0.tar.gz"
+              ],
+              "path": "hook.py",
+              "sha256": "8b1e1d973d7b01975b8556bbc818c19b53563206a1edfd70f5b452f3155af534",
+              "tlsh": "b6918661b50021a3d287e46845b7d362b733bb13a512c93872ecd2d09f498b803b6adf"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "pyhrev222-1.0.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "b89c935911599cbd771c7cb5cd4df11ffab91b7e4cf8b3df050356926754d4df",
+                "md5": "176b2d4c6ecf18b1d0286c74d0fa1958",
+                "sha256": "30e256a6a7d32967b4a3aefd5096b87f48edd6861622fd734deac190b29a75ba"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023775",
+        "import_time": "2026-12-20T21:38:16.950608246Z",
+        "modified_time": "2026-12-20T21:13:51Z",
+        "sha256": "dd57910e2afa541aa5a60e7056bff0cbe8d6db8ce619ac7798ad89b03a038f7f",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
