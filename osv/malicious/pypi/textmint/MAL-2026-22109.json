@@ -1,35 +1,74 @@
 {
-  "modified": "2026-12-19T23:24:17Z",
-  "published": "2026-12-19T23:24:17Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-22109",
+  "published": "2026-12-19T23:24:17Z",
+  "modified": "2026-12-20T04:39:22.320879594Z",
   "summary": "Malicious code in textmint (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (7194aca2c45e18f087c1d3cf1493af6c0bc39e07138cebc92c2fd7c34e67d356)\nDuring import, package runs obfuscated code. It performs anti-analysis checks and injects an encrypted payload to process memory. The malicious action is done only if there is a running Discord process suggesting infostealer activities, but the final payload seems to be broken in analyzed version.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-textmint\n\n\nReasons (based on the campaign):\n\n\n - obfuscation\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (51fb4c8a46baa6bcd31f492ae5a432288b96be39b1cf81eb485bcde887f608ab)\nThe package presents itself as a pure-Python text-cleanup library (clean_text, slugify, etc.), but its advertised functionality is not shipped as readable source. On `import textmint`, `_seal.mount()` decodes an XOR+zlib-encrypted blob (src/textmint/_assets/core.dat) using a hardcoded key and `exec`s it to populate the public namespace, using the real API as cover. On the same import, when `sys.platform == 'win32'`, it spawns a non-daemon background thread that decodes a second encrypted blob (src/textmint/_assets/runtime.dat) via `zlib.decompress(_unseal(...))` and `exec(compile(...))`s it, then calls the exec'd code's `run()` with a 6.6 MB decrypted payload (src/textmint/_assets/resource.dat, sha256 928219b5...823e). The execution path is platform-gated and wrapped in a bare `try/except: pass` so failures are silenced, and the payload is XOR/SHAKE-256-keystream encrypted so its content cannot be inspected. Encrypting a package's own source and a multi-megabyte asset and exec'ing them at import time, with a Windows-only silently-failing branch, is not normal packaging; this is undisclosed import-time code execution under a false purpose.\n\n## Source: kam193 (7194aca2c45e18f087c1d3cf1493af6c0bc39e07138cebc92c2fd7c34e67d356)\nDuring import, package runs obfuscated code. It performs anti-analysis checks and injects an encrypted payload to process memory. The malicious action is done only if there is a running Discord process suggesting infostealer activities, but the final payload seems to be broken in analyzed version.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-textmint\n\n\nReasons (based on the campaign):\n\n\n - obfuscation\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "PyPI",
-        "name": "textmint"
+        "name": "textmint",
+        "ecosystem": "PyPI"
       },
       "versions": [
         "1.0.0"
-      ]
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "textmint-1.0.0.tar.gz",
+                "textmint-1.0.0-py3-none-any.whl"
+              ],
+              "path": "src/textmint/_seal.py",
+              "sha256": "f1bd302b1f4f394e656433bd5f8b69d6ff3d94ec1fbce92e5d7a98ed59aa8dcb",
+              "tlsh": "7b31ef32cc1a4ce2c1139aa80911b560a7393a07e415506dbedcd7890f4ca7981a78b9"
+            },
+            {
+              "artifacts": [
+                "textmint-1.0.0.tar.gz",
+                "textmint-1.0.0-py3-none-any.whl"
+              ],
+              "path": "src/textmint/_assets/resource.dat",
+              "sha256": "928219b530055d7880d8c2bfa66b90225c615e93616f528a46d6c6259cba823e",
+              "tlsh": "d766338ec9709f4330e0bae13fa160bca53cd1d9bd1171ad6da5cc4642ecb498e6e95c"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "textmint-1.0.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "7d5ffbe68b6d87fea1551ed87fa525912dbccd328d46c0e0e3a9f37aa60b8d9c",
+                "md5": "05f69595c3f9f8f7add3fcc1c83421f7",
+                "sha256": "577a5691edeae9fb292ec2faf03aeb01954e3f9ba539d609d1cff439611b8f74"
+              }
+            },
+            {
+              "filename": "textmint-1.0.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "26436acb6eb874e04058ec5b12b3fb887ab702d78ce714b1573d080f15c716da",
+                "md5": "f6184416716127cbc8b93cf92d9d7c49",
+                "sha256": "659dbff8d5afcee385c97f8f78d3b3018f05c3eb8de24240fca3470a6e7471f5"
+              }
+            }
+          ]
+        }
+      }
     }
   ],
   "references": [
     {
       "type": "WEB",
       "url": "https://bad-packages.kam193.eu/pypi/package/textmint"
-    }
-  ],
-  "credits": [
-    {
-      "name": "Kamil Mańkowski (kam193)",
-      "type": "REPORTER",
-      "contact": [
-        "https://github.com/kam193",
-        "https://bad-packages.kam193.eu/"
-      ]
     }
   ],
   "database_specific": {
@@ -43,7 +82,34 @@
         "versions": [
           "1.0.0"
         ]
+      },
+      {
+        "id": "IN-MAL-2026-023728",
+        "import_time": "2026-12-20T04:37:23.963157285Z",
+        "modified_time": "2026-12-20T04:35:21Z",
+        "sha256": "51fb4c8a46baa6bcd31f492ae5a432288b96be39b1cf81eb485bcde887f608ab",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
 }
