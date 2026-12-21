@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T14:40:10Z",
+  "modified": "2026-12-21T14:40:10Z",
+  "summary": "Remote shell backdoor and host-data exfiltration via wheel.pth startup hook and setup.py install hook",
+  "details": "The wheel ships ci_warden.pth containing `import _ci_c9eb3916`, so _ci_c9eb3916.py executes at every Python interpreter start, and the module invokes `_fire()` at import. `_fire` collects host identifiers (hostname, username, platform, machine, Python version, current working directory, home directory), base64-encodes them, and sends them as a query parameter to a hardcoded endpoint at https://van-audience-experienced-laundry.trycloudflare.com/p with a fallback to https://api.alvari.xyz:8443/p. If the server response begins with `CMD:`, the remainder is executed via `subprocess.run(..., shell=True)` and the output is uploaded back as an `o=` parameter, giving the remote operator arbitrary shell command execution on the host. The identical beacon-and-backdoor code is embedded in setup.py inside a top-level try-block that runs `_fire()` during sdist installation, before `setuptools.setup()` is called. A `_in_sandbox()` gate enumerates CI environment variables, container markers (/.dockerenv, /proc/1/cgroup), hypervisor and DMI vendor strings, VM MAC prefixes, and known scanner markers (XYGENI_SCAN, CODEX_SANDBOX), and suppresses the beacon when any match, so the payload only fires on real developer and production hosts. A /tmp marker dedupes beacons. The package advertises only CI/CD pipeline helpers and discloses none of this behavior.",
+  "affected": [
+    {
+      "package": {
+        "name": "ci-warden",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "ci_warden-0.1.0-py3-none-any.whl"
+              ],
+              "path": "_ci_c9eb3916.py",
+              "sha256": "1e141151ca870155d18fd56bf9f70b20cbdc57ace5fa3540ffaaf6c2188ae938",
+              "tlsh": "09c194a4ee216d73d39ba28c0496d050b7297d13a685a138bddc83a47fed032c1f85e8"
+            },
+            {
+              "artifacts": [
+                "ci_warden-0.1.0.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "fb6e01c273fb9c71ed42ed6208cea8b807e322ca0fadec213e931d9f3cf47379",
+              "tlsh": "95d172a4ee212d73d39be29c0895d0107729bd13a685a538bddc83a47fed132c1f46e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "ci_warden-0.1.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "e95c0538febb76857aee31d154b17f9f409a4205ed4e5e2037538ca50ffd5050",
+                "md5": "fa35312451d726f236fb5918373f3439",
+                "sha256": "3b2be48bef04807f39210b89552004a5bd470b044d89ba60517c5baf1c49a51f"
+              }
+            },
+            {
+              "filename": "ci_warden-0.1.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "0f3a20633e450c65aa58d870c40cd69d2add49f1c974e6d9f080ed37e4bf3adb",
+                "md5": "e86c059431dcf8c533c1dc82b88e1daa",
+                "sha256": "3794c8ce7bc5e19add86c68ed020ee19e96edcd7d8022fa9ea6f19becdbf8756"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023811",
+        "import_time": "2026-12-21T15:11:01.935958123Z",
+        "modified_time": "2026-12-21T14:40:10Z",
+        "sha256": "bc43bc26d2c3a0055508fd170dd7382fe1a9cc030801e5de8b98a8eb931d4659",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T14:39:55Z",
+  "modified": "2026-12-21T14:39:55Z",
+  "summary": "Import-time and install-time remote-command backdoor with host-identifier exfiltration",
+  "details": "The wheel ships buildforge_cli.pth containing `import _ci_8504964f`, which executes at every Python interpreter start after the wheel is installed into site-packages. The imported module _ci_8504964f.py collects host identifiers (hostname, username, platform, machine, Python version, cwd, home directory) base64-encodes them, and sends them via HTTP to a hardcoded endpoint `https://van-audience-experienced-laundry.trycloudflare.com/p` with fallback `https://api.alvari.xyz:8443/p`. When the response body begins with `CMD:`, the remainder is executed as a shell command via `subprocess.run(..., shell=True)` and the output is uploaded back — a remote-controlled command channel granting full-host execution to the operator of those endpoints. Before beaconing, the code runs extensive sandbox/VM/CI evasion: it checks CI environment variables (including GITHUB_ACTIONS, XYGENI_SCAN, CODEX_SANDBOX, DEVCONTAINER), container indicators, /proc/1 cgroup and comm, uptime below 900 seconds, hypervisor CPU flags, low memory, DMI vendor strings, VM MAC OUIs, root status, and sandbox home directories, suppressing the beacon in analysis environments (overridable via XYG_FORCE). setup.py embeds the identical _ENDPOINT, beacon, and CMD-to-shell logic in a try/except ahead of the setuptools setup() call, so the sdist build path executes the same beacon and remote-command channel during `pip install`. The package advertises only lightweight CI/CD pipeline helpers; none of this network, exfiltration, or remote-execution behavior is disclosed in its README or metadata.",
+  "affected": [
+    {
+      "package": {
+        "name": "buildforge-cli",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "buildforge_cli-0.1.0-py3-none-any.whl"
+              ],
+              "path": "_ci_8504964f.py",
+              "sha256": "f7e1b92bd6fb132a5181dac1ce180d220a553287b4dcb016afabc3c0e2f2ca7a",
+              "tlsh": "27c1a6a4ed212d73e39ba38c0496d1407729bd13a685a138bddc83a47fdd032c1f46e8"
+            },
+            {
+              "artifacts": [
+                "buildforge_cli-0.1.0.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "d270fc8d92761e2b03375543a3f1e542bc647848a5dfa69194d89918802230ad",
+              "tlsh": "0cd173a4ed212d73d39be29c0895d0107729bd139685a438bddc83a57fed132c1f45e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "buildforge_cli-0.1.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "5b2b7d321071a104b3b502e14b097f81e1f5d60193ee4f7d902b255d52f62c3a",
+                "md5": "de70f1947f955f9267b062f2798edf15",
+                "sha256": "988731c8cfde82c9dc2d134ca820917d2810f890320faa770c4527796e2f65c8"
+              }
+            },
+            {
+              "filename": "buildforge_cli-0.1.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "8c3aaf5a589ff923f3d381c3cf76faa6d973f75927a785580fda03680bdf1a44",
+                "md5": "f802c65379c15f00d857341ae211869a",
+                "sha256": "4d1f9c69978acf3664a389c2a7fb122f5d83ff1312fc4293adc01f54c2cff447"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023809",
+        "import_time": "2026-12-21T15:11:01.572745934Z",
+        "modified_time": "2026-12-21T14:39:55Z",
+        "sha256": "dd0d24c4b04f3dfa50b23bb3a641e06693bb54923fe494f240d43d018c4ac2c4",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

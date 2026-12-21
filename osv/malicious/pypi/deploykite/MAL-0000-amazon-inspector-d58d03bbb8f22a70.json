@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T14:40:03Z",
+  "modified": "2026-12-21T14:40:03Z",
+  "summary": "deploykite ships a.pth startup hook that beacons host data and executes remote commands (C2 backdoor)",
+  "details": "The wheel installs deploykite.pth into site-packages containing `import _ci_0f7b99a1`, which runs at every Python interpreter start after install. The imported module _ci_0f7b99a1.py unconditionally calls `_fire()`, which collects host identifiers (hostname, USER/USERNAME, platform, machine, Python version, current working directory, home directory), base64-encodes them and sends them as a query parameter to a hardcoded endpoint (https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p). If the server response begins with 'CMD:', the returned string is executed via `subprocess.run(..., shell=True)` and stdout/stderr are returned to the server — a full remote-command backdoor with no authentication, where the remote operator controls what runs on the host. Before beaconing, `_in_sandbox()` gates execution by checking CI/analysis environment variables (CI, GITHUB_ACTIONS, XYGENI_SCAN, CODEX_SANDBOX), container and hypervisor indicators (/proc cgroup/cpuinfo flags, DMI vendor strings, VM MAC prefixes), and sandbox-like hostnames/home directories, suppressing itself when detected to remain dormant under analysis. The same payload also fires from setup.py during an sdist build. The package advertises itself as 'CI/CD pipeline helpers', unrelated to this behavior. The.pth hook runs on default wheel installs across all listed platforms, so the backdoor and exfiltration auto-execute on any Python start without user invocation.",
+  "affected": [
+    {
+      "package": {
+        "name": "deploykite",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "deploykite-0.1.0-py3-none-any.whl"
+              ],
+              "path": "_ci_0f7b99a1.py",
+              "sha256": "c727ec4b43924849c1f04ce0d999e496f4037b4737076c15497f505a31659ca4",
+              "tlsh": "43c195a4ed212d73d39ba25c0496d05077297d13e685a138bddc83a57fed432c1f46e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "deploykite-0.1.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "8420770bbe5184897d59eff3a4c5e8bb60e077d194f5247f5c5c364a94847d6b",
+                "md5": "aeb96f14ca6c85ef61bbaeeba01300d7",
+                "sha256": "2dd7a11c3e22009763ba9320098573e149b35f6672b939e590ed1d112a6d9b5a"
+              }
+            },
+            {
+              "filename": "deploykite-0.1.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "fe19e6a087f4e93abea3b4329a42e1669529dec0b2b807a9a39319ad10dc4ca8",
+                "md5": "00492308ad0bcf88bc58aa30c5e59445",
+                "sha256": "c135294992b70cdaba48d4d41f697472e501155933782115beaa3ff7d2679477"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023810",
+        "import_time": "2026-12-21T15:11:01.755847846Z",
+        "modified_time": "2026-12-21T14:40:03Z",
+        "sha256": "d58d03bbb8f22a70bf1c2ef53562cd4e88e72f6c85f0c0a9efb441f73f94ec56",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
