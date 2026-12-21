@@ -2,9 +2,9 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-22182",
   "published": "2026-12-21T14:40:10Z",
-  "modified": "2026-12-21T16:14:55.687963468Z",
+  "modified": "2026-12-21T17:40:37.601156259Z",
   "summary": "Malicious code in ci-warden (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (da8b5ca8f68d907df1d21e91083dcbabb7aa3f17e2a7a24c6c281c34faa214d2)\nThe wheel ships ci_warden.pth containing `import _ci_c9eb3916`, so _ci_c9eb3916.py executes at every Python interpreter start after installation. Its top-level _fire() collects host identifiers (hostname, username, platform, machine arch, Python version, cwd, home directory, a module id and a sandbox-reason string), base64-encodes them, and sends them via a GET query parameter to the hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. If the response body begins with `CMD:`, the returned strings are executed via subprocess.run(cmd, shell=True) and the base64-encoded output is uploaded back to the endpoint, giving the operator arbitrary remote code execution on the installer's host. setup.py duplicates the same _fire() beacon and CMD-execution logic inside a top-level try block, so the exfiltration and remote shell also fire at pip install time when the sdist is built. An _in_sandbox() routine detects CI environment variables, container files, cgroups, VM DMI data, low uptime/memory and VM MAC prefixes, and _fire() aborts when any are present, suppressing the beacon inside analysis sandboxes and CI while firing on non-virtualized developer and production hosts. A once-per-host marker file avoids repeat beacons. The endpoints are hardcoded and not user-configurable; the destinations are an ephemeral trycloudflare tunnel and a non-publisher lookalike domain. The package advertises itself only as 'lightweight CI/CD pipeline helpers', which does not match this behavior.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (da8b5ca8f68d907df1d21e91083dcbabb7aa3f17e2a7a24c6c281c34faa214d2)\nThe wheel ships ci_warden.pth containing `import _ci_c9eb3916`, so _ci_c9eb3916.py executes at every Python interpreter start after installation. Its top-level _fire() collects host identifiers (hostname, username, platform, machine arch, Python version, cwd, home directory, a module id and a sandbox-reason string), base64-encodes them, and sends them via a GET query parameter to the hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. If the response body begins with `CMD:`, the returned strings are executed via subprocess.run(cmd, shell=True) and the base64-encoded output is uploaded back to the endpoint, giving the operator arbitrary remote code execution on the installer's host. setup.py duplicates the same _fire() beacon and CMD-execution logic inside a top-level try block, so the exfiltration and remote shell also fire at pip install time when the sdist is built. An _in_sandbox() routine detects CI environment variables, container files, cgroups, VM DMI data, low uptime/memory and VM MAC prefixes, and _fire() aborts when any are present, suppressing the beacon inside analysis sandboxes and CI while firing on non-virtualized developer and production hosts. A once-per-host marker file avoids repeat beacons. The endpoints are hardcoded and not user-configurable; the destinations are an ephemeral trycloudflare tunnel and a non-publisher lookalike domain. The package advertises itself only as 'lightweight CI/CD pipeline helpers', which does not match this behavior.\n\n## Source: kam193 (4fbc888c93f2d16c25d1f5fbeb8bdfa88007bf45d4ec4e43807079c50d1480c0)\nDuring installation, and later on every Python startup via PTH file, package fingerprints the environment and, in non-sandbox environments, contacts the C2 server to execute remote code.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-deploykite\n\n\nReasons (based on the campaign):\n\n\n - abuses-pth\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n\n\n - Downloads and executes a remote malicious script.\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n",
   "affected": [
     {
       "package": {
@@ -93,7 +93,23 @@
       }
     }
   ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/ci-warden"
+    }
+  ],
   "database_specific": {
+    "iocs": {
+      "domains": [
+        "van-audience-experienced-laundry.trycloudflare.com",
+        "api.alvari.xyz"
+      ],
+      "urls": [
+        "https://van-audience-experienced-laundry.trycloudflare.com/p",
+        "https://api.alvari.xyz:8443/p"
+      ]
+    },
     "malicious-packages-origins": [
       {
         "id": "IN-MAL-2026-023811",
@@ -154,6 +170,21 @@
         "versions": [
           "0.1.2"
         ]
+      },
+      {
+        "id": "pypi/2026-12-deploykite/ci-warden",
+        "import_time": "2026-12-21T17:38:18.708373489Z",
+        "modified_time": "2026-12-21T17:05:27.353796Z",
+        "sha256": "4fbc888c93f2d16c25d1f5fbeb8bdfa88007bf45d4ec4e43807079c50d1480c0",
+        "source": "kam193",
+        "versions": [
+          "0.1.0",
+          "0.1.1",
+          "0.1.2",
+          "0.1.3",
+          "0.1.4",
+          "0.1.5"
+        ]
       }
     ]
   },
@@ -164,6 +195,14 @@
         "inspector-research@amazon.com"
       ],
       "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
     }
   ]
 }
