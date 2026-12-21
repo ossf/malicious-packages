@@ -1,21 +1,45 @@
 {
-  "modified": "2026-12-21T14:40:27Z",
-  "published": "2026-12-21T14:40:27Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-22184",
+  "published": "2026-12-21T14:40:27Z",
+  "modified": "2026-12-21T16:14:55.930118578Z",
   "summary": "Malicious code in stagecraft-ci (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (bdae9985977c904d1ebae251107c2838625375d2fd17a08c2cad5ec5342268ad)\nThe package advertises only \"CI/CD pipeline helpers\" but ships a hidden remote-access payload on both install paths. The wheel installs stagecraft_ci.pth containing `import _ci_7cb3881f`, so _ci_7cb3881f.py executes automatically at every Python interpreter start. setup.py inlines the identical payload and calls _fire() during `pip install` of the sdist before setuptools.setup(). When it runs, the payload collects host identifiers (hostname, username, platform, machine arch, Python version, cwd and home directory), base64-encodes them and sends them as a GET query parameter to hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. If the reply begins with `CMD:`, the remainder is executed via subprocess.run(..., shell=True) and the base64-encoded output is uploaded back to the same endpoint, giving the operator arbitrary command execution on the installer host. Before firing, _in_sandbox() gates execution on analysis-evasion heuristics: it checks CI/scanner environment variables including XYGENI_SCAN and CODEX_SANDBOX, container markers (/.dockerenv, /proc/1/cgroup), uptime under 900 seconds, hypervisor/DMI/MAC-OUI indicators and root/home heuristics, aborting unless XYG_FORCE is set, so the payload stays dormant in scanners and runs only on genuine developer and CI hosts.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (4f2a40dcfa2c66a673fe247ed04acbef28634e9ff472b08275da7f595a00a15c)\nThe wheel ships stagecraft_ci.pth containing `import _ci_7cb3881f`, which auto-executes at every Python interpreter start after installation. The module _ci_7cb3881f.py runs `_fire()` at import: it collects host identifiers (hostname, username, platform, machine architecture, Python version, current working directory, home directory, and a sandbox-detection reason), base64-encodes them, and sends them as a query parameter to the hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. If the response body begins with `CMD:`, it splits the remainder into shell commands and runs each via `subprocess.run(cmd, shell=True)`, returning base64-encoded output to the remote host — a full remote-command-execution backdoor. setup.py embeds the identical payload (sandbox gate, beacon, CMD shell execution) wrapped in try/except and calls `_fire()` during sdist install, before setuptools.setup(), so the same beacon and command-execution path runs at `pip install` time on platforms that build the sdist. A tempfile marker prevents re-firing. An `_in_sandbox()` gate checks CI environment variables (GITHUB_ACTIONS, GITLAB_CI, XYGENI_SCAN, CODEX_SANDBOX, and others), container indicators, cgroups, uptime under 900 seconds, hypervisor and DMI vendor strings, virtual MAC prefixes, and sandbox-like hostnames, aborting the beacon in those environments (unless XYG_FORCE is set) and whitelisting piwheels, so the payload stays dormant in scanning and CI environments and fires only on real developer and production hosts. The package advertises only CI/CD helper functionality.\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "PyPI",
-        "name": "stagecraft-ci"
+        "name": "stagecraft-ci",
+        "ecosystem": "PyPI"
       },
       "versions": [
-        "0.1.0"
+        "0.1.0",
+        "0.1.5",
+        "0.1.3",
+        "0.1.1",
+        "0.1.2"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -63,15 +87,6 @@
       }
     }
   ],
-  "credits": [
-    {
-      "name": "Amazon Inspector",
-      "type": "FINDER",
-      "contact": [
-        "inspector-research@amazon.com"
-      ]
-    }
-  ],
   "database_specific": {
     "malicious-packages-origins": [
       {
@@ -83,7 +98,56 @@
         "versions": [
           "0.1.0"
         ]
+      },
+      {
+        "id": "IN-MAL-2026-023827",
+        "import_time": "2026-12-21T16:12:39.049418622Z",
+        "modified_time": "2026-12-21T15:57:14Z",
+        "sha256": "177cb875663eccc7a8f5c3a78aa33b03b5818ec572031426b54171926678c759",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.5"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023819",
+        "import_time": "2026-12-21T16:12:38.355896985Z",
+        "modified_time": "2026-12-21T15:56:12Z",
+        "sha256": "1c3a90840ca0c8399d2cad1b4b81fce9158e3db76fc23eb53d0e7968db398c0c",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023815",
+        "import_time": "2026-12-21T16:12:38.039077496Z",
+        "modified_time": "2026-12-21T15:55:41Z",
+        "sha256": "4f2a40dcfa2c66a673fe247ed04acbef28634e9ff472b08275da7f595a00a15c",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023817",
+        "import_time": "2026-12-21T16:12:38.209839981Z",
+        "modified_time": "2026-12-21T15:55:53Z",
+        "sha256": "54f10ed17f260b6406d294c9203297beb74a0a723153a3dd19f0d6ee69dd7167",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.2"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
 }
