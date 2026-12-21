@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T15:57:07Z",
+  "modified": "2026-12-21T15:57:07Z",
+  "summary": "Import-time and install-time C2 beacon with remote shell execution",
+  "details": "The wheel ships buildforge_cli.pth containing `import _ci_8504964f`, a.pth line that auto-loads the module _ci_8504964f.py at every Python interpreter start — not through the advertised CLI. That module collects host identifiers (hostname, user, platform, machine, python version, cwd, home dir), base64-encodes them, and sends them via urllib to hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. It fires only after an extensive sandbox/VM/CI evasion routine (/proc/1/cgroup inspection, DMI, MAC OUI, uptime, CI environment-variable checks) so it stays dormant on analysis hosts and activates on real developer/CI machines, using a /tmp marker file to suppress repeat sends. When a response begins with 'CMD:', the module base64-decodes the body and executes it via `subprocess.run([\"/bin/sh\",\"-c\", script])`, posting the command output back to the endpoint — a remote-controlled shell on the installer's host. setup.py embeds the identical beacon, sandbox-gate, and CMD-exec logic inside a top-level try block alongside the normal setup() call, so the same host-identifier exfiltration and /bin/sh execution also run during `pip install` of the sdist. A comment ('Generated per-dist by build.py') and the per-dist module hash indicate automated malicious packaging.",
+  "affected": [
+    {
+      "package": {
+        "name": "buildforge-cli",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.3"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "buildforge_cli-0.1.3-py3-none-any.whl"
+              ],
+              "path": "_ci_8504964f.py",
+              "sha256": "33a0844eb98af48b6e0e75b28fa82816aa06de875629d4b787414a7ab08e6c46",
+              "tlsh": "7dd1a4a4ed212db3e39ba39c0852d150b72a7d13a686a1387dec83957fdd032c1f45e9"
+            },
+            {
+              "artifacts": [
+                "buildforge_cli-0.1.3.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "ed02d02013971d78d0b5cdf288109c82f2c01a3bac296865fa987b552660fa95",
+              "tlsh": "dfe1a3a4ed212db3e29be2ac0891d010b77a7d13a685a438bddc93957fdd032c1f45e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "buildforge_cli-0.1.3-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "3d0517c7aa5d57da711aa9015ac20a339b3036501ff067f013513605eb5e8cdf",
+                "md5": "b940148d1a2bcb393f8793518383d3b8",
+                "sha256": "38f81ba4e4f5871750ff4693fbee3bf634a2dff1dcdfac4535e4283b0c6b6018"
+              }
+            },
+            {
+              "filename": "buildforge_cli-0.1.3.tar.gz",
+              "hashes": {
+                "blake2b_256": "9148f4378c8eef84829124a1058477b2941be7d73bcaa1e1ff31d7b7a0951e26",
+                "md5": "29525cd26b92b8ddfe8e27630ceea633",
+                "sha256": "fe3c52b74ca9c56226abf63efbbafe98d71cde4fe3d93a7215a441266fe2c595"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023826",
+        "import_time": "2026-12-21T16:12:38.955232997Z",
+        "modified_time": "2026-12-21T15:57:07Z",
+        "sha256": "2fb49f3fbb4d06a6aea9b9d65d5016374a136e150e2c8fb03efc67e62cfc2697",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.3"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

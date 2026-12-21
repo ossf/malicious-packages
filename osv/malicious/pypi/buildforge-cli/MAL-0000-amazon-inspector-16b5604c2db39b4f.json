@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T15:56:04Z",
+  "modified": "2026-12-21T15:56:04Z",
+  "summary": "Import-time and install-time remote-shell backdoor in buildforge-cli",
+  "details": "The wheel ships buildforge_cli.pth containing `import _ci_8504964f`, which executes at every Python interpreter start after installation. That module's top-level `_fire()` collects host identifiers (hostname, username, platform, machine arch, Python version, cwd, home directory, timestamp), base64-encodes them, and beacons them to hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. It then reads the response, and when the body begins with `CMD:` it base64-decodes the remainder and executes it through `/bin/sh -c` (or PowerShell -EncodedCommand on Windows), capturing and uploading the output — a full remote-command channel into the installer's host. setup.py embeds the identical beacon-and-execute payload in a try/except before the setuptools.setup() call, so the same logic also fires during `pip install` of the sdist. Firing is gated behind extensive sandbox/VM/CI detection (CI environment variables, /.dockerenv, /proc cgroup/uptime/cpuinfo checks, DMI vendor strings, MAC OUI matching, root and hostname heuristics) so the code stays dormant in analysis environments and activates on real developer and production hosts. The destinations are a mutable Cloudflare tunnel and an unrelated domain, neither caller-configurable, with no integrity check and no disclosure in the README, which presents the package only as 'CI/CD pipeline helpers'.",
+  "affected": [
+    {
+      "package": {
+        "name": "buildforge-cli",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.5"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "buildforge_cli-0.1.5.tar.gz",
+                "buildforge_cli-0.1.5-py3-none-any.whl"
+              ],
+              "path": "_ci_8504964f.py",
+              "sha256": "345f2e1e1060cb99bcc4c4da9d43012619cad3ceee1da3008a3d0014422994d0",
+              "tlsh": "dfd183a4ed212db3e39aa39c0492d150b72a7d13a586a5387dec93947fdd032c1f45ec"
+            },
+            {
+              "artifacts": [
+                "buildforge_cli-0.1.5.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "c5109d52fce34f8b14da2a83c9fd7397d4bc9e263c19bd4dae3d0b2832273ab1",
+              "tlsh": "85f1a5a4ed222db3e39aa3ac0891d050773abd13a585a4387dec83947fdd132c1f45e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "buildforge_cli-0.1.5-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "bc84272a1ee115ee0b48b32977a6d9aa5d3c1b72d20a6ebfa6caa394aa92ce15",
+                "md5": "1212656adcc83f64adc031792cc4a07c",
+                "sha256": "b0b7c7efb1cbd15896cb65c69724ddfa1a6d5082128f43f2ed79d84dea9abdf2"
+              }
+            },
+            {
+              "filename": "buildforge_cli-0.1.5.tar.gz",
+              "hashes": {
+                "blake2b_256": "5b919fdb0f5b39e9a9639e8a66cf27f91347bb9931d89125d5fc17dbf94a4f74",
+                "md5": "42398def12b92a23be3ac9cd747e0544",
+                "sha256": "7b58f00d55a1e586f9f9ead0410ba4c7b12eefa2fbef5d961d70e0be1db40d0e"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023818",
+        "import_time": "2026-12-21T16:12:38.282118383Z",
+        "modified_time": "2026-12-21T15:56:04Z",
+        "sha256": "16b5604c2db39b4fb048dd1a4b2e32992a8c9299abfaef42c0d979ab97a9f8d1",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.5"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

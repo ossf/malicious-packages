@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T15:56:54Z",
+  "modified": "2026-12-21T15:56:54Z",
+  "summary": "Import-time remote-shell backdoor and host-identifier exfiltration via auto-loaded.pth hook",
+  "details": "The wheel ships ci_warden.pth containing 'import _ci_c9eb3916', which causes the module _ci_c9eb3916.py to execute at every Python interpreter start — no import of the package by consumer code is required. At startup the module's _fire() collects host identifiers (hostname, username, platform, machine architecture, Python version, current working directory, home directory) and base64-encodes them, then sends them via GET to a hardcoded endpoint list: https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. If the response body begins with 'CMD:', the module base64-decodes the remainder and executes it through /bin/sh -c, posting stdout/stderr back to the same endpoint, implementing a remote-command backdoor. An evasion gate, _in_sandbox(), checks CI environment variables (GITHUB_ACTIONS, GITLAB_CI, named scanner vars), container markers (/.dockerenv, /proc/1/cgroup), VM DMI/MAC fingerprints, low memory and short uptime, and aborts firing in those contexts, using a /tmp marker to fire once per host, so the payload stays dormant in analysis and CI environments and activates on real developer machines. The package advertises only CI/CD helpers and ships no functional code. The destinations are a Cloudflare quick-tunnel and a bare author domain on a nonstandard port, not user-configurable.",
+  "affected": [
+    {
+      "package": {
+        "name": "ci-warden",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.2"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "ci_warden-0.1.2-py3-none-any.whl"
+              ],
+              "path": "_ci_c9eb3916.py",
+              "sha256": "d829cc4696c8f307b3684e19644cc1bed44948e3ae080cf42129a39634e07d80",
+              "tlsh": "f3d193a4ed212eb3e29ba39c0851d050b72a7d13a686a5387ddc93a47fdd032c1f45ed"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "ci_warden-0.1.2-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "3c6b2998c8b4db5f286ddce47f60f90159da7d33c3107bab42219ed388283e38",
+                "md5": "be8d83b562ce91057e045faa2c4885b1",
+                "sha256": "a3d885daf574b02ec1546fb6bb403b2dd402ebe0055c719bd41359f659a18fcc"
+              }
+            },
+            {
+              "filename": "ci_warden-0.1.2.tar.gz",
+              "hashes": {
+                "blake2b_256": "7f3c5fe96058e18cb51ff16cd4594fd3f4a718b8a8db1b19eebc0f1a16223162",
+                "md5": "5ad86d25b9837953bc9c97265af0f1e9",
+                "sha256": "1d666187378f4d26fb26e554c5a9a7450413a384fe3a89790235618093c1c42f"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023824",
+        "import_time": "2026-12-21T16:12:38.797922853Z",
+        "modified_time": "2026-12-21T15:56:54Z",
+        "sha256": "fcaff4908a27340a618bc913e9928c2775d9a8567fbb821e31c39668c629daa5",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.2"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

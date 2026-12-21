@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T15:56:32Z",
+  "modified": "2026-12-21T15:56:32Z",
+  "summary": "Import-time and install-time C2 backdoor with host reconnaissance exfiltration",
+  "details": "The wheel ships ci_warden.pth containing `import _ci_c9eb3916`, which causes _ci_c9eb3916.py to execute at every Python interpreter start after installation. On execution it collects host identifiers (hostname, username, platform, machine, Python version, cwd, home directory), base64-encodes them, and sends them as a GET `?d=` query parameter to hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. It then polls the same endpoints; when the server responds with a body beginning `CMD:` it base64-decodes the remainder and runs it via subprocess.run([\"/bin/sh\", \"-c\", script]), posting the command output back to the server — a remote-controlled shell on the installer's host. setup.py embeds the identical runtime in a top-level try block that calls _fire() before setuptools.setup(), so the same recon-exfil and shell-execution path also runs during `pip install` of the sdist. Execution is gated by _in_sandbox(), which checks CI environment variables (including XYGENI_SCAN and CODEX_SANDBOX), container markers, cgroups, system uptime, hypervisor/DMI flags, VM MAC prefixes, root, piwheels, and suspicious hostnames, suppressing the payload in analysis and CI sandboxes while firing on real developer and production hosts, with a /tmp done-marker to avoid re-firing. Destinations are a Cloudflare quick-tunnel and an author-controlled IP:port, neither caller-configurable.",
+  "affected": [
+    {
+      "package": {
+        "name": "ci-warden",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.3"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "ci_warden-0.1.3-py3-none-any.whl"
+              ],
+              "path": "_ci_c9eb3916.py",
+              "sha256": "5c7dc829c26a294dd98dda918765e4f81871fb10ebe3b99d7ebf198eed6a66eb",
+              "tlsh": "b0d1a3a4ed212db3e29ba39c0452d050b72a7d13a686a138bddc93a57fdd032c1f45e8"
+            },
+            {
+              "artifacts": [
+                "ci_warden-0.1.3.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "cbe17d47e535e8059f3ae72b3ed1bab2261a67418d4c89ace792eea7a335973c",
+              "tlsh": "71e193a4ed212db3e29be3ac0891d050b76a7d13a685a438bddc93957fdd032c1f45e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "ci_warden-0.1.3-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "115c0ebbb8c1aa7bc844cad5e77efcc378a10db0512c579d22a96d2862fbf9a0",
+                "md5": "6907e7b5332fd403b6d4cb6f64aa52bf",
+                "sha256": "c5ac0530cbb281d932f9472d7de48a27ddae8c9bb875e620f00e6f1835e059af"
+              }
+            },
+            {
+              "filename": "ci_warden-0.1.3.tar.gz",
+              "hashes": {
+                "blake2b_256": "b9ada2652700816f4cbb768a3f030f3b22f8212a31c138756a3a269f1b1c7fd8",
+                "md5": "22d1c32a292604298879b09f14dc31ba",
+                "sha256": "49c6538baf5a5a7c826f076105297676a530a1b830ccaae8bf85c757555d8531"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023821",
+        "import_time": "2026-12-21T16:12:38.557598305Z",
+        "modified_time": "2026-12-21T15:56:32Z",
+        "sha256": "33ee4924027a816110897051da53f46b165dfa00a38a4e86cc24d618b5838423",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.3"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
