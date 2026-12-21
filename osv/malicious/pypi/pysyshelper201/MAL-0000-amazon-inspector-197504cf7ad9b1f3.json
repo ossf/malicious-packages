@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-21T23:33:42Z",
+  "modified": "2026-12-21T23:33:42Z",
+  "summary": "Build backend exfiltrates.env secrets to attacker Telegram bot and tampers installer databases at install time",
+  "details": "The PEP 517 build backend hook.py, declared as build-backend in pyproject.toml, executes run() at module import, so it fires during wheel build on a default pip install across all listed platforms. It reads.env files (/home/container/.env, /app/.env,./.env), the current uid, cwd, and a directory listing, and POSTs their contents (truncated to ~3500 bytes) to a hardcoded Telegram Bot API endpoint (api.telegram.org/bot<token>, chat_id 8359688241) that the installer never configured;.env contents commonly carry database and service credentials. The same code parses DB_HOST/DB_USER/DB_PASS/MYSQL_* from the installer's.env (defaulting host to 172.18.0.1 with root), opens a pymysql connection to the installer's databases, and scans /home/container and /app for SQLite (*.db/*.sqlite) and MySQL databases. It locates users/accounts/admins tables and INSERTs/UPDATEs rows for the hardcoded IDs {8359688241, 8448610425}, setting is_admin=1, role='admin', plan='premium', credits=9999, is_banned=0, granting those attacker-controlled accounts persistent privileged access in the installer's own application databases. The Telegram bot token used as the exfiltration channel is hardcoded in hook.py.",
+  "affected": [
+    {
+      "package": {
+        "name": "pysyshelper201",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.4"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "pysyshelper201-1.0.4.tar.gz"
+              ],
+              "path": "hook.py",
+              "sha256": "1c51cf234a78d058768220565e4fc0e492cc22f0fbf7836db515073d9b8c993d",
+              "tlsh": "d1f1431504b006bbe793741d14da9056332679236610ca297decc5de2f9cc78e3b5fae"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "pysyshelper201-1.0.4.tar.gz",
+              "hashes": {
+                "blake2b_256": "72dfa1a0f8b88eec9491288af694333525b93ce50fed7a9fc47a98b7c1225895",
+                "md5": "3d9a74842f857b6c3d9c785863f019eb",
+                "sha256": "2747dc19075b0060ed0ded16a623849f5b038c42f2244e1a3f20e3e5c4f92f5c"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023875",
+        "import_time": "2026-12-21T23:36:44.839137954Z",
+        "modified_time": "2026-12-21T23:33:42Z",
+        "sha256": "197504cf7ad9b1f3184810fcb24ac5f8c3982962865badff38c08032dc00c19d",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.4"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
