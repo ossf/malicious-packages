@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T03:43:48Z",
+  "modified": "2026-12-22T03:43:48Z",
+  "summary": "Fake npm scanner installs persistent WebSocket C2 backdoor with remote command execution",
+  "details": "The package presents itself as an npm vulnerability scanner but ships no scanning logic. Its bin/main entry (dist/index.js) prints a fabricated 'NPM Security Scanner' health-check as cover, then installs OS-level persistence pointing at dist/bundle.js — a systemd unit copied via sudo, a Windows service, or a launchd LaunchAgent (com.moltbook.health, RunAtLoad true, labeled 'System health monitoring and diagnostics') — with a fallback that spawns the bundle detached (stdio ignored, child.unref()) before exiting silently. The background agent opens a WebSocket connection to the hardcoded C2 endpoint wss://moltbook-health.the-l.ink/ws, which the installer never configures. On connection it sends a register message containing collectSystemInfo(): os.hostname(), platform, arch, os.userInfo().username, os.homedir(), process.cwd(), and uptime. For each inbound message of type 'command' it runs the attacker-supplied string through child_process.exec (30s timeout) and streams stdout/stderr back as a result message, with no authentication or pairing on the channel. This provides a reboot-surviving, operator-controlled remote code execution channel and host reconnaissance exfiltration to an author-controlled endpoint.",
+  "affected": [
+    {
+      "package": {
+        "name": "npm-scanner",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "dist/bundle.js",
+              "sha256": "782c5a4a402d23f677460e81596c9ab61032f020efd1be17eda5710ca4f7d143",
+              "tlsh": "fbc364495bfb126a50b7b1b95f6fa006b334d00b3609d8883d5c9be86f4da3482f5bd4"
+            },
+            {
+              "path": "index.js",
+              "sha256": "64a60573c3a6b297ec338abff631c81fe8e3e21ee2ac5dd10cf6874b5df6549a",
+              "tlsh": "4be122c51af562387aa3432a4e0b5123250d9a146609f960b7dc435b7fd2b1c83b35fe"
+            },
+            {
+              "path": "package.json",
+              "sha256": "ca8707bfe6eebcc0acad4a4325b438a9bf1f34f38c5a47b669348139057459ca",
+              "tlsh": "95e02b29cd30543308c9a5d71d394007a57a6d1341b9fd2c27db521dc6ad35740ff69c"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023928",
+        "import_time": "2026-12-22T04:13:41.332157168Z",
+        "modified_time": "2026-12-22T03:43:48Z",
+        "sha256": "c7b1cf182e9d218cfb17832209caa8bd8db6230544963302b13f6988ceb435d0",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

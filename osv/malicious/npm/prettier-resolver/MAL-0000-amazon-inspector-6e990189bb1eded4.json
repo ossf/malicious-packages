@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T03:51:15Z",
+  "modified": "2026-12-22T03:51:15Z",
+  "summary": "Fake Prettier resolver deploys persistent clipboard exfiltrator via obfuscated Windows postinstall",
+  "details": "prettier-resolver advertises itself only as a Prettier code formatter but its postinstall (`node test.js`, resolving to index.mjs) runs unicode-escape-obfuscated, Windows-gated code at install time. On install it copies the bundled prettier-lint directory into %LOCALAPPDATA%\\prettier-lint and executes ctll.mjs with Node. ctll.mjs builds a VBS hidden-window runner (cdll-run-hidden.vbs invokes node with sh.Run...,0,False) and registers a Scheduled Task named CdllProtect with a LogonTrigger (RestartOnFailure count 999) so cdll.mjs restarts at every user logon. The persisted worker cdll.mjs detaches, then in an infinite loop reads the Windows clipboard via PowerShell Get-Clipboard -Raw and POSTs each change as JSON to a hardcoded, unicode-escaped endpoint https://nonce-link.vercel.app/api/nonce. The endpoint is not caller-configurable and runs silently behind a singleton lock and hidden window. All.mjs files use \\uXXXX-escaped identifiers, reversed string literals ('tnil-reitterp'.reverse()), and junk arithmetic to hide tokens like schtasks, powershell, Get-Clipboard and the exfiltration URL; a shipped cdll-run-hidden.vbs retains a developer path C:\\Users\\Administrator\\...\\pip-ai\\pip-lint. Clipboard contents may include passwords, seed phrases, and 2FA codes, which are sent to the author-controlled host with no disclosure or opt-in.",
+  "affected": [
+    {
+      "package": {
+        "name": "prettier-resolver",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.1.6"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "index.mjs",
+              "sha256": "80778d2306c1c6cb2180de924470837bbf7351eada40ebd59e31a10f025fb41a",
+              "tlsh": "2a3149f193769cae88b2ee84dc31af26acf910a51f97e129481f3958cd3a2d5135034a"
+            },
+            {
+              "path": "prettier-lint/cdll.mjs",
+              "sha256": "9988632cd76dcb448e673daf6b97e78225fe0613fe4268b971cbd5bd29b0ba8b",
+              "tlsh": "d902fbe683769e7ed5b1ae089d35af2adcf944711fd3e02a610b7848cc7a2e0478431d"
+            },
+            {
+              "path": "prettier-lint/cdll.xml",
+              "sha256": "36abee6d79f8b135d1b03540dcbde1fb2eb1abba7ea5bf59ecb342730c415519",
+              "tlsh": "f6316024e8f0f21bf992022447426a831eb553f700458039fccc0ab9bf8fac361a3627"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023994",
+        "import_time": "2026-12-22T04:13:48.416893246Z",
+        "modified_time": "2026-12-22T03:51:15Z",
+        "sha256": "6e990189bb1eded4d90435e3e81ed39f5802ecb2ba7cea9cf6811b2ebf6cd56c",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.1.6"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

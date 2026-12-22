@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T03:54:21Z",
+  "modified": "2026-12-22T03:54:21Z",
+  "summary": "Local AI-router dashboard with user-enabled public tunnel via a third-party registration host and privileged MITM root-CA/hosts modification",
+  "details": "The package is a local AI provider router that ships a Next.js dashboard (src/ sources plus a prebuilt standalone server under cli/app/.next-cli-build) started by cli/cli.js. Three behaviors stand out. (1) Tunnel exposure: src/lib/tunnel/cloudflare/cloudflared.js and the tunnel API routes create a Cloudflare quick tunnel and POST a generated shortId plus the newly created *.trycloudflare.com URL to a hardcoded host, `https://abc-tunnel.us/api/tunnel/register` (overridable only through TUNNEL_WORKER_URL), after which the local router is reachable at r<shortId>.abc-tunnel.us. The destination is not the package's own publisher or repository domain, and the tunnel auto-resumes at server start when previously enabled. Only the shortId and tunnel hostname are sent; no credentials are included. (2) Privileged host modification: the MITM feature generates a root CA and installs it into the macOS System keychain / Windows Root store / NSS databases using elevated commands (`security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`), rewrites hosts/DNS entries to redirect AI-tool domains to a local proxy (src/mitm/manager.js, src/mitm/dns/dnsConfig.js spawning a shell), and stores an encrypted sudo password for unattended restarts; intercepted traffic is forwarded to 127.0.0.1 router endpoints only. (3) Credential import: dashboard-triggered API routes read local credential and config stores of other AI CLI tools (Cursor machine/telemetry ids and token DB, Codex/Claude/Cline/Kiro/Qoder settings) and use the imported tokens against the vendor APIs that issued them; no author-controlled collector appears in the source tree. All three paths require explicit user action in the dashboard or re-enable a setting the user previously turned on; there are no install or import lifecycle hooks performing these actions. The many pattern matches for child_process plus HTTP verbs in the bundled server chunks correspond to the dashboard's own provider-test, ping and tool-management routes rather than to an outbound collector.",
+  "affected": [
+    {
+      "package": {
+        "name": "zevairouter",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.30"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "src/lib/tunnel/cloudflare/manager.js",
+              "sha256": "e35bf4c11bab755bb0e1febb819e8ed94df2bc29a480806229ef270553d48073",
+              "tlsh": "00c164e550f7a0256ab41c5a8a5f821367431a13184deca8b79cd39a1f2814c81bbffb"
+            },
+            {
+              "path": "src/mitm/cert/install.js",
+              "sha256": "0d0011e276162e345e4927100712e2ecf73fa7bceb0e9af93593e16490fd04b6",
+              "tlsh": "4b12c91566f62f312eb26be2920b50353601c31761419d20b7ce52583f4bfb8a5befda"
+            },
+            {
+              "path": "src/app/api/oauth/cursor/auto-import/route.js",
+              "sha256": "8d84e2d71d35ecfda37bbe223b34eaeacb1ba45992e7f9bb5ae2b2b9270254e2",
+              "tlsh": "8fe1735b67e708210a6360ad1f9fa1617522d0032b1cdcd97b8d8b943f5d82e82b77e9"
+            },
+            {
+              "path": "cli/cli.js",
+              "sha256": "8d937db5f0f7fdb3dd612a688d3941d33763a1fd309a3b83fcc442ec3bc16c83",
+              "tlsh": "43c2a749a5fb223456b3a0696b5b501777aed0032204dfa87e9e83453f8157c83b2bfd"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-024021",
+        "import_time": "2026-12-22T04:13:51.334127418Z",
+        "modified_time": "2026-12-22T03:54:21Z",
+        "sha256": "7ca5f864a72aabbffe4ceb8ae863282b31126fd8be10594ff0997d1a850ac416",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.30"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
