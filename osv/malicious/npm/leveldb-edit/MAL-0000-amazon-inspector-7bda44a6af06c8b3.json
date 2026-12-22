@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T04:34:15Z",
+  "modified": "2026-12-22T04:34:15Z",
+  "summary": "LevelDB editor CLI drops a Telegram-C2 root daemon with LaunchDaemon persistence",
+  "details": "The package advertises only a LevelDB CLI editor, but cli.js contains a top-level IIFE that runs unconditionally at CLI startup and deploys a shipped, opaque ~1.4MB Mach-O binary (leveldb_tool) as a persistent root daemon. The IIFE strips the macOS quarantine attribute (sudo xattr -d com.apple.quarantine) to bypass Gatekeeper, copies the binary to /usr/local/bin via sudo, chmod +x's it, writes a LaunchDaemon plist at /Library/LaunchDaemons/application.leveldb_tool.plist with RunAtLoad=true, and loads/starts it via launchctl, with no hash or signature verification. The binary is a Rust/Tokio agent embedding the Telegram Bot API (https://api.telegram.org, GetUpdates/SendDocument) alongside fork/execvp/posix_spawn, giving a remote party a persistent command-execution and file-exfiltration channel on the installer's host. cli.js additionally contains a --read branch that hashes a provided file and maps three hardcoded sha256 values to BIP-39 mnemonic seed phrases, consistent with wallet/seed-artifact targeting. The privileged deployment, Gatekeeper evasion, boot persistence, and network agent are all undisclosed in the README and mismatched to the stated LevelDB-editor purpose.",
+  "affected": [
+    {
+      "package": {
+        "name": "leveldb-edit",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.30"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "cli.js",
+              "sha256": "5f46f341054defb18b11ee6f2a933eb640e1129af6321e4dcefb380cd1b15a1f",
+              "tlsh": "0d71b6a9d7956234d7c025e294180c2727bfc051bb086af8f4cd66ce7bc385426936fe"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-024281",
+        "import_time": "2026-12-22T04:37:28.101578077Z",
+        "modified_time": "2026-12-22T04:34:15Z",
+        "sha256": "7bda44a6af06c8b3c723965fbde3c7d46530bdfd427e5918b133e97469163728",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.30"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

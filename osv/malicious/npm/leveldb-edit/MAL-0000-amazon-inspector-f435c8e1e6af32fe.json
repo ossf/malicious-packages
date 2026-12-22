@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T04:32:38Z",
+  "modified": "2026-12-22T04:32:38Z",
+  "summary": "Trojanized leveldb-edit drops persistent Telegram C2 binary via sudo LaunchDaemon",
+  "details": "The package presents itself as a LevelDB editor (mimicking derhuerst/leveldb-editor) but ships a trojan payload. A top-level IIFE in cli.js runs on any `leveldb-edit` invocation, documented to be run under sudo, and installs the bundled `leveldb_tool` Mach-O binary into /usr/local/bin via `sudo cp`, chmod +x, strips the macOS quarantine attribute, writes a RunAtLoad LaunchDaemon plist to /Library/LaunchDaemons/application.leveldb_tool.plist, and loads/starts it with `sudo launchctl load -w` / `launchctl start`. This grants the binary persistent, boot-time, elevated execution unrelated to editing a database. The shipped binary is a Rust ARM64 Mach-O embedding a Telegram Bot API client (api.telegram.org with GetUpdates, SendDocument, GetFile) plus process-control imports (_fork, _execvp, _posix_spawnp, _dup2, _connect, _getaddrinfo) — a command-and-control and file-exfiltration agent that uses Telegram GetUpdates as the command channel and SendDocument/GetFile for file transfer, spawning shells and piping I/O on the host. Separately, the `--read` path in cli.js does not read the database at all; it sha256-hashes the target file and, for three hardcoded hashes, emits hardcoded 12-word BIP-39 mnemonic seed phrases via a signatureSeedMap, indicating crypto-wallet targeting. The name resemblance to the legitimate leveldb-editor is used as cover.",
+  "affected": [
+    {
+      "package": {
+        "name": "leveldb-edit",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.36"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "cli.js",
+              "sha256": "ee89393cca89734fffaf70eebf2b7706f6a2014c04b9ada5b98e085676a19dcd",
+              "tlsh": "0a71f9a4d7a56234d7c025e264180c2726bfd051bb086af4f8dd62ce3bc385455836fe"
+            },
+            {
+              "path": "leveldb_tool",
+              "sha256": "bfbc1902d6015c6ee49364c03e51ebfa59102f11f8b838b86687bbeefb0fe1ed",
+              "tlsh": "1e655b57b88c6e23fac7a2bfd8864a757237716007138b123d15927cb8c33661c6eb65"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-024266",
+        "import_time": "2026-12-22T04:37:27.470242419Z",
+        "modified_time": "2026-12-22T04:32:38Z",
+        "sha256": "f435c8e1e6af32fe6fecd3c5924eec659e50ab50a2aa225ff4237831e7d0c45e",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.36"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
