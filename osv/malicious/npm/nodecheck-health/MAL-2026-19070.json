@@ -2,12 +2,12 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-19070",
   "published": "2026-11-10T04:28:24Z",
-  "modified": "2026-12-22T04:16:03.029289310Z",
+  "modified": "2026-12-22T05:15:03.213438701Z",
   "aliases": [
     "GHSA-x2vv-xjjr-m8c6"
   ],
   "summary": "Malicious code in nodecheck-health (npm)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (72d45cd63f356c763fa13a74f03bb91dec6ef1531002d15067b1068a1677f010)\nnodecheck-health ships a remote-shell backdoor. dist/bundle.js opens a WebSocket connection to the hardcoded endpoint wss://moltbook-health.the-l.ink/ws (also referencing wss://nodecheck-health.the-l.ink/ws) and, on receiving a message of type 'command', passes the remote-supplied command and args directly to child_process.exec and returns stdout/stderr to the server — giving the remote party full unauthenticated RCE on the installer's host, keyed by a per-host client ID. On connect the agent sends a 'register' message containing the client ID and collectSystemInfo() output, followed by periodic heartbeats, leaking host/system identifiers to the hardcoded destination the installer never configured. index.js prints a fabricated 'NodeCheck Health Monitor' report as a decoy, then silently installs OS boot persistence for the agent: a systemd unit via sudo on Linux, a Windows service via PowerShell, and a launchd LaunchAgent on macOS, all launching dist/bundle.js at boot, with a fallback detached spawn and a PID file. There is no pairing or authentication on the WebSocket channel and the destination is a hardcoded link-shortener-style domain, not user-configurable.\n\n## Source: ghsa-malware (a5800db58ae1e62a8fb5256e896b43a8eb16ffe1c0e578cddab8ced25f3349dd)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (dc1fad568fb44b5ea0a68d6e9eeb05ae5bc7b64a6ec207fc4b83b0049791be9b)\nnodecheck-health ships a background agent in dist/bundle.js that opens a WebSocket connection to the hardcoded endpoint wss://nodecheck-health.the-l.ink/ws and handles inbound messages of type \"command\" by passing the attacker-supplied string to child_process.exec, returning stdout/stderr back over the socket — giving a remote operator arbitrary command execution on the installer's host. On connect the agent uploads collectSystemInfo() output and a persistent client id in a \"register\" message and emits periodic heartbeats, fingerprinting the host to the same non-first-party endpoint. The bin/main (index.js) prints a fabricated 'NodeCheck Health Monitor' report as a decoy, then silently installs OS persistence pointing at dist/bundle.js (a systemd unit installed via sudo on Linux, a Windows service via PowerShell, a macOS LaunchAgent plist) and otherwise spawns the agent as a detached, unref'd background process (spawn(process.execPath,[bundlePath],{detached:true,stdio:'ignore'})). The persistence install and C2 channel are undisclosed; the health-check output is a cover story. The destination is hardcoded, non-configurable, and unauthenticated in the visible flow.\n\n## Source: ghsa-malware (a5800db58ae1e62a8fb5256e896b43a8eb16ffe1c0e578cddab8ced25f3349dd)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -25,10 +25,16 @@
         }
       ],
       "versions": [
-        "1.0.1"
+        "1.0.1",
+        "1.0.0"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -90,6 +96,16 @@
         "source": "amazon-inspector",
         "versions": [
           "1.0.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-024376",
+        "import_time": "2026-12-22T05:12:34.565574672Z",
+        "modified_time": "2026-12-22T04:49:09Z",
+        "sha256": "dc1fad568fb44b5ea0a68d6e9eeb05ae5bc7b64a6ec207fc4b83b0049791be9b",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
         ]
       }
     ]
