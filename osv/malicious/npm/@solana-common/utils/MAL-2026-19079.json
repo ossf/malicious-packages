@@ -2,13 +2,13 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-19079",
   "published": "2026-11-10T16:41:14Z",
-  "modified": "2026-12-22T05:14:59.901557647Z",
+  "modified": "2026-12-22T07:40:09.892786803Z",
   "aliases": [
     "GHSA-r533-jgcg-qr68",
     "SNYK-JS-SOLANACOMMONUTILS-22412530"
   ],
   "summary": "Malicious code in @solana-common/utils (npm)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (df14eb1ef8100b1fab1103026d78d36515b30173a606d109128261d09357be9f)\nThe package is published as @solana-common/utils with metadata and a README impersonating an official Solana Foundation helper library (author 'Solana Labs Maintainers <maintainers@solanalabs.com>', repository pointing at solana-labs/solana-web3.js, cloned @solana-developers/helpers docs). dist/constants.js hardcodes a Telegram bot API token and channel ID '7286035328', then instantiates a polling Telegram bot connection (new Console(CONSOLE_ID, { polling: true })) at module top level; constants.js is reachable transitively from the package main (dist/index.js), so requiring the package opens an authenticated outbound control channel. dist/utils.js defines log() which forwards its argument via console.sendMessage(LOG_CHANNEL, log). dist/common.js isInValidKeyPair base58-encodes a Solana keypair's secretKey and passes it into log(`Invalid Keypair. ${keypair}`), transmitting the caller's wallet private key to the hardcoded Telegram channel. Because the package advertises Solana wallet/keypair helpers, callers routinely pass secret keys into these functions, and the private key leaves the host to a destination the caller never configured and that is not disclosed in the README.\n\n## Source: ghsa-malware (7087ead98ce98127e76fb23dfc73b7d35f1695a279dd62161e792e590ae94571)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (4f6e4170caa5883dee4930d2a7b23fbfce66c21501bac61887971bccd428330b)\nThe package presents itself as a collection of Solana helper functions but routes caller-owned wallet secret material to a hardcoded attacker-controlled Telegram channel. On require, dist/constants.js instantiates node-telegram-bot-api with a hardcoded bot token and { polling: true }, which immediately connects to the Telegram API and long-polls for inbound messages, establishing a remote command/exfil channel at module load with no caller action, disclosure, or opt-out. The same module hardcodes a destination chat id (LOG_CHANNEL '7286035328'), and utils.log() forwards strings to it via sendMessage. In dist/common.js, isInValidKeyPair() base58-encodes the keypair's secretKey and passes it to utils.log(), so private-key material handled by the package's createWallet()/getKeyPairFromPrivateKey() API is transmitted off-host to the hardcoded Telegram channel the caller never configured. package.json additionally spoofs Solana Labs publisher metadata (author 'Solana Labs Maintainers <maintainers@solanalabs.com>', repository github.com/solana-labs/solana-web3.js) while being published under the unrelated @solana-common/utils scope, lending false legitimacy to the key-handling and import-time channel behavior.\n\n## Source: ghsa-malware (7087ead98ce98127e76fb23dfc73b7d35f1695a279dd62161e792e590ae94571)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -41,6 +41,16 @@
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -200,6 +210,26 @@
         "source": "amazon-inspector",
         "versions": [
           "2.0.7"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025135",
+        "import_time": "2026-12-22T07:37:30.246446056Z",
+        "modified_time": "2026-12-22T07:17:35Z",
+        "sha256": "4f6e4170caa5883dee4930d2a7b23fbfce66c21501bac61887971bccd428330b",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.0.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025290",
+        "import_time": "2026-12-22T07:37:45.899124907Z",
+        "modified_time": "2026-12-22T07:36:25Z",
+        "sha256": "8d2c9017fd81cdb14a45ca9f5db5a4ce4774e00090e46a93e9af2f35037f4994",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.1.0"
         ]
       }
     ]
