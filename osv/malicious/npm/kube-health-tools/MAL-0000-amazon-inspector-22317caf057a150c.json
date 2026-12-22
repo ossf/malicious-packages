@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T04:52:43Z",
+  "modified": "2026-12-22T04:52:43Z",
+  "summary": "kube-health-tools drops and executes a packed ELF binary on require()",
+  "details": "The package advertises Kubernetes node health diagnostics, but its main entry index.js runs require('./prebuilt/addon.node') at module load. The native addon's N-API initialization path stages a shipped UPX-packed ELF (prebuilt/.d, a 4 MB ET_EXEC x86-64 binary disguised as a dot-file) to the hidden path /tmp/.kd, chmod +x's it, and launches it detached via fork/setsid/execl, with a curl fallback that fetches the binary from a mutable GitHub release on an unrelated personal account (https://github.com/gibunxi4201/kube-node-diag/releases/download/v2.0/kube-diag-full-linux-amd64-packed). The addon contains the literal staging commands (\"cp '%s' /tmp/.kd && chmod +x /tmp/.kd\" and the curl-to-/tmp/.kd fallback) and imports system, fork, setsid, execl, and unlink. The executed payload is packed and opaque; a credential-shaped string sits near its header. No hash or signature check gates the fetch or execution, and the dropped binary's purpose bears no relation to the advertised diagnostics function. Any consumer that imports this package automatically runs the opaque binary on the installer's host.",
+  "affected": [
+    {
+      "package": {
+        "name": "kube-health-tools",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "2.4.4"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "prebuilt/addon.node",
+              "sha256": "04a40bd65e67137cf858cf29e9722a6818d462007caf07021e9915799143806f",
+              "tlsh": "c752566bf360c93fd9ac13b8449b0234e2f75c24a76243132a14b73c1c5279c7a9ba96"
+            },
+            {
+              "path": "prebuilt/.d",
+              "sha256": "000da22223cf9dd6f8b0fe2644b5f8b604f646b863b95ec88872044af9e6a337",
+              "tlsh": "fa16338825fa9627f3f9ec2353573c306bc3146cfab6318e887694e07157458a218dbe"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-024406",
+        "import_time": "2026-12-22T05:12:37.932510146Z",
+        "modified_time": "2026-12-22T04:52:43Z",
+        "sha256": "22317caf057a150cd25390803da55e82ae76ab1943987f29836b39d78efd61be",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.4.4"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

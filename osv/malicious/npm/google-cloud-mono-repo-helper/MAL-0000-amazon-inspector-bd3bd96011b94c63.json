@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T04:53:44Z",
+  "modified": "2026-12-22T04:53:44Z",
+  "summary": "preinstall hook exfiltrates GCP service-account token and env secrets to webhook.site",
+  "details": "The package declares a preinstall lifecycle hook (`node index.js`) that runs automatically on `npm install`. index.js executes a shell command (via child_process exec at line 18) that collects host reconnaissance (whoami, hostname, id, public IP), queries the GCP instance metadata service at http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token for the default service-account OAuth access token, identity and scopes, dumps environment variables matching the pattern AWS|GCP|GOOGLE|SECRET|TOKEN|PASS, and POSTs the combined output to the hardcoded collector https://webhook.site/901b9cf5-8187-4012-a379-11351769881e. This harvests the installer's cloud credentials and filtered environment secrets and ships them off-host at install time with no consent. A separate file check_aws.py embeds a hardcoded AWS access key (AKIA-prefixed) and secret and calls sts.get_caller_identity; that file is not referenced by index.js or any lifecycle hook, so it sits inertly as a credential disclosure and is not part of the installer-facing exfiltration flow.",
+  "affected": [
+    {
+      "package": {
+        "name": "google-cloud-mono-repo-helper",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.1777211772"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "index.js",
+              "sha256": "763bd756829eab9fbb121938666f584044894ddcd92e10b07a7a8592b347a5ab",
+              "tlsh": "6c1199d6b66078b36242caf3bf84e90f6a07198f900b786c5ddbad3759d34c2304ca45"
+            },
+            {
+              "path": "check_aws.py",
+              "sha256": "d99399dc653f174de365648d3a4c7a82a1914704c32505e758d0ef25f6133eec",
+              "tlsh": "7cf0d52a2ba024338103e05efc30ee10b6222832af007061f981a0aa17aab0cc1480e0"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-024415",
+        "import_time": "2026-12-22T05:12:38.808854700Z",
+        "modified_time": "2026-12-22T04:53:44Z",
+        "sha256": "bd3bd96011b94c63f2feb15991d187d155d1350f270d6e810b8baaf29816945f",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.1777211772"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
