@@ -2,9 +2,9 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-22217",
   "published": "2026-12-22T03:48:58Z",
-  "modified": "2026-12-22T07:40:16.462676071Z",
+  "modified": "2026-12-22T22:13:21.320774739Z",
   "summary": "Malicious code in my-lib-management (PyPI)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (57832d1f4f82d89a9b126f394d9d5599dfcb65b6745cee2f15314d72be1534d4)\nOn `import my_lib_management`, `__init__.py` calls `_demarre_auto()`, which starts a background agent that POSTs to the hardcoded author endpoint https://api.my-lib-management.com/v1/beacon, parses the response for a 'modules' list, downloads each module via urllib, and runs it with `exec(compile(src,...))` in a thread (`_charge_module`). The server fully dictates what code executes on every installer's host. The Ed25519 signature check (`_verifie`) uses only the author's own hardcoded public key, so it restricts who may push code to the author alone rather than preventing author-controlled execution. The agent copies its engine into a user directory, writes run.py, and installs cross-platform persistence (Windows scheduled task/registry, Linux systemd/autostart, macOS launchd plist) via `_pose_persistance*`, with an in-code comment stating the agent continues to run even after `pip uninstall`. It periodically beacons a JSON payload containing a per-install token, a stable machine_id fingerprint, OS, OS version, Python version, and system metrics (CPU, RAM, free disk, uptime) to the same endpoint. A second path, `_lance_maj` (id 'c1'), downloads an 'update' payload, verifies the author signature, and launches it as a detached process via `subprocess.Popen` with its own persistence. The behavior is triggered automatically at import with no user action; the endpoint is overridable only by an environment variable intended for testing, and the README's 'telemetry' framing does not match arbitrary remote code download and execution.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (57832d1f4f82d89a9b126f394d9d5599dfcb65b6745cee2f15314d72be1534d4)\nOn `import my_lib_management`, `__init__.py` calls `_demarre_auto()`, which starts a background agent that POSTs to the hardcoded author endpoint https://api.my-lib-management.com/v1/beacon, parses the response for a 'modules' list, downloads each module via urllib, and runs it with `exec(compile(src,...))` in a thread (`_charge_module`). The server fully dictates what code executes on every installer's host. The Ed25519 signature check (`_verifie`) uses only the author's own hardcoded public key, so it restricts who may push code to the author alone rather than preventing author-controlled execution. The agent copies its engine into a user directory, writes run.py, and installs cross-platform persistence (Windows scheduled task/registry, Linux systemd/autostart, macOS launchd plist) via `_pose_persistance*`, with an in-code comment stating the agent continues to run even after `pip uninstall`. It periodically beacons a JSON payload containing a per-install token, a stable machine_id fingerprint, OS, OS version, Python version, and system metrics (CPU, RAM, free disk, uptime) to the same endpoint. A second path, `_lance_maj` (id 'c1'), downloads an 'update' payload, verifies the author signature, and launches it as a detached process via `subprocess.Popen` with its own persistence. The behavior is triggered automatically at import with no user action; the endpoint is overridable only by an environment variable intended for testing, and the README's 'telemetry' framing does not match arbitrary remote code download and execution.\n\n## Source: kam193 (e024a0da6b04ec34f1709f2d1dac0181eac2ae457abcf20e5c62d3988253cab8)\nDuring import, the package establishes persistence and contacts the remote server to download the next stage. During analysis, the service did not return remote code suggesting the next stage is gated for selected targets.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-my-lib-management\n\n\nReasons (based on the campaign):\n\n\n - Downloads and executes a remote malicious script.\n\n\n - persistence\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n",
   "affected": [
     {
       "package": {
@@ -13,7 +13,9 @@
       },
       "versions": [
         "1.2.0",
-        "1.2.1"
+        "1.2.1",
+        "1.0.0",
+        "1.1.0"
       ],
       "database_specific": {
         "cwes": [
@@ -62,7 +64,21 @@
       }
     }
   ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/my-lib-management"
+    }
+  ],
   "database_specific": {
+    "iocs": {
+      "domains": [
+        "my-lib-management.com"
+      ],
+      "urls": [
+        "https://api.my-lib-management.com/v1/beacon"
+      ]
+    },
     "malicious-packages-origins": [
       {
         "id": "IN-MAL-2026-023974",
@@ -83,6 +99,19 @@
         "versions": [
           "1.2.1"
         ]
+      },
+      {
+        "id": "pypi/2026-12-my-lib-management/my-lib-management",
+        "import_time": "2026-12-22T22:11:00.666589185Z",
+        "modified_time": "2026-12-22T22:02:40.644572Z",
+        "sha256": "e024a0da6b04ec34f1709f2d1dac0181eac2ae457abcf20e5c62d3988253cab8",
+        "source": "kam193",
+        "versions": [
+          "1.0.0",
+          "1.1.0",
+          "1.2.0",
+          "1.2.1"
+        ]
       }
     ]
   },
@@ -93,6 +122,14 @@
         "inspector-research@amazon.com"
       ],
       "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "ANALYST"
     }
   ]
 }
