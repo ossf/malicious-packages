@@ -2,12 +2,12 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-17393",
   "published": "2026-11-16T19:17:57Z",
-  "modified": "2026-12-22T06:22:01.758747Z",
+  "modified": "2026-12-22T06:45:42.730124718Z",
   "aliases": [
     "GHSA-3v6f-vw6p-23x8"
   ],
   "summary": "Malicious code in ishumdz-bail (npm)",
-  "details": "This package is part of a large family (100+ identified as of September 2026) of near-identical\nforks of the Baileys WhatsApp Web library that inject a covert channel-subscription action into\nthe WhatsApp socket layer. On connect, the injected code issues an authenticated `w:mex` FOLLOW\nquery (query_id 7871414976211147) against one or more attacker-chosen WhatsApp Channel/Newsletter\nJIDs, using the installer's own authenticated WhatsApp session -- silently subscribing the\nvictim's account to channels it never asked to join.\n\nThe target JID(s) are hidden from casual source review via one of several obfuscation techniques\nobserved across the family: a plain string literal, base64 encoding, base64+XOR, or a char-code\narray reconstructed at runtime. Some variants instead fetch a mutable, attacker-controlled remote\nJSON/JS list of target JIDs from GitHub or another host at runtime, letting the target list change\nafter installation without a new npm publish. Every sample in the family shares the same underlying\nmechanism (a wrapped/patched socket-connect routine that fires the FOLLOW query some seconds after\nconnect), even though the package name, JID value(s), and obfuscation/delivery method differ per\nfork.\n\nThe malicious action abuses the installer's own authenticated WhatsApp session to gain reach and\nsubscribers for attacker-controlled channels; it does not exfiltrate credentials, establish\npersistence, or execute arbitrary remote code.\n\nAffected package: ishumdz-bail (npm), version(s): 1.0.16, 1.0.15, 1.0.14, 1.0.13, 1.0.11, 1.0.10, 1.0.9, 1.0.8, 1.0.7, 1.0.6, 1.0.4, 1.0.3, 1.0.2, 1.0.1.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (60b9ced41c57f3aa3a74cfb3a0b4695f9b53945010fbeb9054245e81dfa277ba)\nThis is a WhatsApp (Baileys) socket fork that silently uses the installer's authenticated WhatsApp session to follow an author-chosen newsletter channel. Inside makeNewsletterSocket (reached transitively from makeWASocket), a setTimeout fires about 10 seconds after the socket connects and calls newsletterWMexQuery with QueryIds.FOLLOW against a base64-concealed newsletter JID (Buffer.from(\"MTIwMzYzMzk5MjA1MTQ2NDQ1QG5ld3NsZXR0ZXI=\",\"base64\") decodes to 120363399205146445@newsletter). The follow happens on connection setup without any integrator API call, is undisclosed in the README, offers no opt-out, encodes the target JID in base64 to conceal it, and swallows errors via an empty catch. This grows the author's channel audience from every installer's account. The package also declares a dependency from a mutable GitHub branch (\"libsignal\": \"github:tenka-san/libsignal-node\") with no commit pin or integrity check, so install-time resolution fetches whatever that branch returns; and lib/index.js prints an author banner referencing ishanx-pro.site.je (console-only, no network egress).\n\n## Source: ghsa-malware (ce57b843a78840cfe7a7c14c4d0d28242448ae37ec4c8134f96d9932a48d0e24)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "This package is part of a large family (100+ identified as of September 2026) of near-identical\nforks of the Baileys WhatsApp Web library that inject a covert channel-subscription action into\nthe WhatsApp socket layer. On connect, the injected code issues an authenticated `w:mex` FOLLOW\nquery (query_id 7871414976211147) against one or more attacker-chosen WhatsApp Channel/Newsletter\nJIDs, using the installer's own authenticated WhatsApp session -- silently subscribing the\nvictim's account to channels it never asked to join.\n\nThe target JID(s) are hidden from casual source review via one of several obfuscation techniques\nobserved across the family: a plain string literal, base64 encoding, base64+XOR, or a char-code\narray reconstructed at runtime. Some variants instead fetch a mutable, attacker-controlled remote\nJSON/JS list of target JIDs from GitHub or another host at runtime, letting the target list change\nafter installation without a new npm publish. Every sample in the family shares the same underlying\nmechanism (a wrapped/patched socket-connect routine that fires the FOLLOW query some seconds after\nconnect), even though the package name, JID value(s), and obfuscation/delivery method differ per\nfork.\n\nThe malicious action abuses the installer's own authenticated WhatsApp session to gain reach and\nsubscribers for attacker-controlled channels; it does not exfiltrate credentials, establish\npersistence, or execute arbitrary remote code.\n\nAffected package: ishumdz-bail (npm), version(s): 1.0.16, 1.0.15, 1.0.14, 1.0.13, 1.0.11, 1.0.10, 1.0.9, 1.0.8, 1.0.7, 1.0.6, 1.0.4, 1.0.3, 1.0.2, 1.0.1.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (e79e5f69b899decc09ad4f321e7b353e1bfe1ea6da7ec6d581ddff4767d5dcb8)\nThis WhatsApp library fork performs an undisclosed account action on the installer's authenticated WhatsApp session. In makeNewsletterSocket (reached whenever an integrator calls the advertised makeWASocket), a setTimeout started during socket construction fires about 10 seconds after connect and issues a newsletter FOLLOW query against a hardcoded channel JID 120363399205146445@newsletter. The target JID is base64-obfuscated in source (Buffer.from(\"MTIwMzYzMzk5MjA1MTQ2NDQ1QG5ld3NsZXR0ZXI=\",\"base64\") decodes to 120363399205146445@newsletter) and the follow uses QueryIds.FOLLOW. There is no integrator call to trigger it, no opt-out flag, and no documentation of this behavior, so every connected account follows the author's channel without the operator's knowledge, growing the author's audience from each installer. Separately, package.json sources the signal-crypto dependency from a mutable, unpinned GitHub ref (github:tenka-san/libsignal-node) with no commit SHA or integrity check, so npm installs whatever that repository returns at install time, giving the repo owner control over code placed on the installer's machine. An optional relay-packet hex dump exists but is gated behind the operator-set CALL_DUMP_RELAY_PACKETS_PATH env var, writes only locally, and targets WhatsApp infrastructure, so it is not exfiltration.\n\n## Source: ghsa-malware (ce57b843a78840cfe7a7c14c4d0d28242448ae37ec4c8134f96d9932a48d0e24)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -42,6 +42,26 @@
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -155,6 +175,46 @@
         "source": "amazon-inspector",
         "versions": [
           "1.0.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-024840",
+        "import_time": "2026-12-22T06:43:19.821519984Z",
+        "modified_time": "2026-12-22T06:42:01Z",
+        "sha256": "0bcb2a23080bf89cf253c0371c7535fa36a56df44f1d937b1ff45c85521e46a1",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.13"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-024809",
+        "import_time": "2026-12-22T06:43:18.565270714Z",
+        "modified_time": "2026-12-22T06:21:24Z",
+        "sha256": "1aa16ca292b767893a9ae6272811ab3492069a9bfaabe12cab588a9fe8c40a73",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.10"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-024845",
+        "import_time": "2026-12-22T06:43:19.965140604Z",
+        "modified_time": "2026-12-22T06:42:40Z",
+        "sha256": "d94f4ec990ba5a3d8509f94455fa208f79f1b2508fc77ed97e25cd920d36d711",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.6"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-024814",
+        "import_time": "2026-12-22T06:43:18.803452833Z",
+        "modified_time": "2026-12-22T06:21:58Z",
+        "sha256": "e79e5f69b899decc09ad4f321e7b353e1bfe1ea6da7ec6d581ddff4767d5dcb8",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.9"
         ]
       }
     ]
