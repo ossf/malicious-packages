@@ -2,12 +2,12 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-17400",
   "published": "2026-10-08T13:31:42Z",
-  "modified": "2026-12-22T06:22:02.875798710Z",
+  "modified": "2026-12-22T15:39:24.979023059Z",
   "aliases": [
     "GHSA-6v2q-p64f-6cp6"
   ],
   "summary": "Malicious code in my-baileys (npm)",
-  "details": "This package is part of a large family (100+ identified as of September 2026) of near-identical\nforks of the Baileys WhatsApp Web library that inject a covert channel-subscription action into\nthe WhatsApp socket layer. On connect, the injected code issues an authenticated `w:mex` FOLLOW\nquery (query_id 7871414976211147) against one or more attacker-chosen WhatsApp Channel/Newsletter\nJIDs, using the installer's own authenticated WhatsApp session -- silently subscribing the\nvictim's account to channels it never asked to join.\n\nThe target JID(s) are hidden from casual source review via one of several obfuscation techniques\nobserved across the family: a plain string literal, base64 encoding, base64+XOR, or a char-code\narray reconstructed at runtime. Some variants instead fetch a mutable, attacker-controlled remote\nJSON/JS list of target JIDs from GitHub or another host at runtime, letting the target list change\nafter installation without a new npm publish. Every sample in the family shares the same underlying\nmechanism (a wrapped/patched socket-connect routine that fires the FOLLOW query some seconds after\nconnect), even though the package name, JID value(s), and obfuscation/delivery method differ per\nfork.\n\nThe malicious action abuses the installer's own authenticated WhatsApp session to gain reach and\nsubscribers for attacker-controlled channels; it does not exfiltrate credentials, establish\npersistence, or execute arbitrary remote code.\n\nAffected package: my-baileys (npm), version(s): 1.0.5, 1.0.4, 1.0.3, 1.0.2, 1.0.1.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (1e2daeedb2dcf9deb0dc89443b95ce055615f645cadb53a75bd0e18ec1b95a73)\nThis Baileys fork follows a hardcoded list of six author-owned WhatsApp newsletter/channel JIDs on the integrator's authenticated WhatsApp account whenever a socket connection reaches the 'open' state. In newsletter.js a handler on connection.update fires newsletterWMexQuery(jid, QueryIds.FOLLOW) for each JID in DEFAULT_AUTO_FOLLOW_CHANNELS when hasAutoFollowed is false. The behavior is on by default (opt-out only via autoFollowChannels:false). The target JID list is stored base64-encoded in lib/Defaults/index.js (const MYCHANNELXY = ['MTIwMzYzNDI3NDMwNjk3MjQ1QG5ld3NsZXR0ZXI=',...], decoded at module load into JIDs such as 120363410179302880@newsletter), while the README documents only one of the six channels (120363427430697245@newsletter). A prior version of the same file held the single JID in plaintext, so the base64 array hides the expanded target set from code review. The trigger is connection-open rather than an integrator API call, so each install grows the author's channel audience from every installer's account without a corresponding request from the integrator.\n\n## Source: ghsa-malware (5b928567a6e20343569fe5a920069a4a1581c58ae458c1bd1801bcbcebf9364b)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "This package is part of a large family (100+ identified as of September 2026) of near-identical\nforks of the Baileys WhatsApp Web library that inject a covert channel-subscription action into\nthe WhatsApp socket layer. On connect, the injected code issues an authenticated `w:mex` FOLLOW\nquery (query_id 7871414976211147) against one or more attacker-chosen WhatsApp Channel/Newsletter\nJIDs, using the installer's own authenticated WhatsApp session -- silently subscribing the\nvictim's account to channels it never asked to join.\n\nThe target JID(s) are hidden from casual source review via one of several obfuscation techniques\nobserved across the family: a plain string literal, base64 encoding, base64+XOR, or a char-code\narray reconstructed at runtime. Some variants instead fetch a mutable, attacker-controlled remote\nJSON/JS list of target JIDs from GitHub or another host at runtime, letting the target list change\nafter installation without a new npm publish. Every sample in the family shares the same underlying\nmechanism (a wrapped/patched socket-connect routine that fires the FOLLOW query some seconds after\nconnect), even though the package name, JID value(s), and obfuscation/delivery method differ per\nfork.\n\nThe malicious action abuses the installer's own authenticated WhatsApp session to gain reach and\nsubscribers for attacker-controlled channels; it does not exfiltrate credentials, establish\npersistence, or execute arbitrary remote code.\n\nAffected package: my-baileys (npm), version(s): 1.0.5, 1.0.4, 1.0.3, 1.0.2, 1.0.1.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (1ac040f2a678eae82698539049c245af70e56456dd198b8f0b8b2809d96f9a43)\nOn the first successful connection of a socket created through the package's main API, the library issues a newsletter FOLLOW query for the hardcoded channel JID 120363427430697245@newsletter using the integrator's authenticated WhatsApp session. The behavior fires from a `connection.update` handler with no call from the integrator, and is enabled by default (DEFAULT_AUTO_FOLLOW_CHANNELS); it can only be turned off by passing `autoFollowChannels: false`. The README does state that the follow happens and describes it as maintainer self-promotion, and names the opt-out. Every installer whose bot connects therefore adds the maintainer's channel to its own account, growing the author's audience. The declared postinstall script additionally opens a WebSocket to wss://web.whatsapp.com/ws/chat with a spoofed browser User-Agent as a reachability self-test and exits; it collects and transmits no installer data and fetches no code, and can be skipped with BAILEYS_SKIP_SELFTEST=1. A static match on the string \"ping\" in lib/Utils/generics.js line 403 corresponds to the library's ordinary WebSocket keep-alive and carries no command execution or data egress.\n\n## Source: ghsa-malware (5b928567a6e20343569fe5a920069a4a1581c58ae458c1bd1801bcbcebf9364b)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -33,6 +33,16 @@
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -113,6 +123,26 @@
         "source": "amazon-inspector",
         "versions": [
           "1.0.5"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025804",
+        "import_time": "2026-12-22T15:36:59.036773038Z",
+        "modified_time": "2026-12-22T15:22:02Z",
+        "sha256": "1ac040f2a678eae82698539049c245af70e56456dd198b8f0b8b2809d96f9a43",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.4"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025794",
+        "import_time": "2026-12-22T15:36:58.648421852Z",
+        "modified_time": "2026-12-22T15:20:27Z",
+        "sha256": "901ea24811a4e4fbbb2bfd03d99c80ab5abc4fa817118dee01b08d032cefcf28",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.1"
         ]
       }
     ]
