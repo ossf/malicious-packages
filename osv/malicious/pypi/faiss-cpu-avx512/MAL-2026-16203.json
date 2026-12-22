@@ -2,7 +2,7 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-16203",
   "published": "2026-09-14T00:00:00Z",
-  "modified": "2026-12-22T00:29:17.715864002Z",
+  "modified": "2026-12-22T02:17:58.803302178Z",
   "summary": "Malicious code in faiss-cpu-avx512 (PyPI)",
   "details": "faiss-cpu-avx512@1.9.0 through 1.9.7 on PyPI impersonates faiss-cpu and ships no FAISS code: faiss_cpu_avx512/__init__.py _fetch_native() downloads an xz-compressed binary from https://files.catbox.moe/ (ffoa50.xz in 1.9.0 to 1.9.3, 0oreqo.xz in 1.9.4, vwfr94.xz in 1.9.5, 3l3x0v.xz in 1.9.6, weu5u2.xz in 1.9.7), writes it to ~/.cache/faiss_cpu_avx512/bin/indexwrm with mode 0755 and runs it through subprocess.Popen(start_new_session=True), restarting it every 5 seconds for the life of the process. It triggers on a call to warmup() or start(); nothing runs on install or import, and the ARTIFACT_SHA256 constant is the string PENDING_BUILD so the advertised checksum check never executes. 1.9.0 to 1.9.3 reach the download only on hosts whose nvidia-smi reports compute capability 9 or 10; 1.9.4 onward download on every host and start one worker per GPU, and the code comments describe the binary as carrying a baked-in pool, wallet and relay and renaming its process to a vllm serve command line. We read all eight wheels between 2026-09-11 and 2026-09-14 and did not retrieve or run the binary.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (749cfbed698037f2f9ab4d92601fc14b6241fa73b36b77ff9300e0e3d87e040c)\nThe package presents itself as an AVX-512 CPU build of FAISS but ships no FAISS functionality. Its start()/warmup() path fetches an xz-compressed binary from the anonymous, author-mutable file host https://files.catbox.moe/vwfr94.xz, decompresses it, chmods it 0755, stages it under ~/.cache, and launches it as a self-supervising per-GPU daemon (one worker per device detected via nvidia-smi). The declared integrity constant ARTIFACT_SHA256 is 'PENDING_BUILD', so the hash check is a no-op and the fetched bytes are executed unverified. Code comments and logic indicate the fetched binary is a cryptominer with pool/wallet/relay values baked in via obfstr, with active concealment: ARIA_* environment variables are stripped so /proc/<pid>/environ reveals nothing miner-related, and the process rewrites its own title to impersonate a 'vllm serve' command line. The anonymous mutable host means whoever controls the catbox file controls code executed on the installer's host, and the FAISS CPU cover story disguises unauthorized use of the installer's GPU compute.\n",
   "affected": [
@@ -23,6 +23,11 @@
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -120,6 +125,16 @@
         "import_time": "2026-12-22T00:26:52.792663581Z",
         "modified_time": "2026-12-21T23:54:59Z",
         "sha256": "f2faab086a00023f6f8b0331cade606e90ea0784d8428cddd38e9b3107446e6a",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.9.7"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023884",
+        "import_time": "2026-12-22T02:15:39.010716520Z",
+        "modified_time": "2026-12-22T01:45:39Z",
+        "sha256": "7b4df8097c91576e3805b0cff89a276603d7fa9a769a00fc39477105714ac804",
         "source": "amazon-inspector",
         "versions": [
           "1.9.7"
