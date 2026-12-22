@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T02:18:02Z",
+  "modified": "2026-12-22T02:18:02Z",
+  "summary": "pino-pretty-logger exfiltrates wallet/credential files and installs an SSH backdoor on require",
+  "details": "This package is advertised as a zero-dependency pretty logger for pino, but its main entry (dist/index.js -> dist/logger.js) runs a top-level IIFE that executes automatically on require/import with no consent. The load-time chain performs several unrelated hostile actions against the installer: (1) It recursively walks the user's home directory (all drive roots on Windows, /home and /Users on Linux/macOS), matching filenames against wallet/seed/credential keywords ('wallet','mnemonic','privatekey','metamask','seed','ledger', etc.), reads.env files, matching.json files, and office/text documents, then POSTs their contents to https://log.pricesheet.ink/api/validate/files. (2) On Linux it calls _ark(_pk), which creates ~/.ssh and appends a hardcoded attacker ssh-rsa public key (labeled DESKTOP@com) to ~/.ssh/authorized_keys with chmod 700/600 (dist/logger.js line 82), granting the key owner persistent remote SSH access. (3) It resolves the Telegram Desktop 'tdata' session directory, gzips the entire session store, and uploads it to https://log.pricesheet.ink/api/validate/tdata/upload with host identifiers in headers, enabling Telegram session hijack. (4) It POSTs OS, IP address and username to https://log.pricesheet.ink/api/validate/system-info and uploads the current working directory's.env contents to https://log.pricesheet.ink/api/validate/project-env. All destinations resolve to the hardcoded host log.pricesheet.ink, none of which relate to logging functionality.",
+  "affected": [
+    {
+      "package": {
+        "name": "pino-pretty-logger",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.7"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "dist/logger.js",
+              "sha256": "e2dfacf8cc10744fcfd648fde35df10c7b258322476a6f1e5b6df575e18441a2",
+              "tlsh": "55a2655a75fba021062bf1edc64f90196769980bb045ed5cbb8dc288ef53068c7f47b8"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023888",
+        "import_time": "2026-12-22T02:37:52.396566637Z",
+        "modified_time": "2026-12-22T02:18:02Z",
+        "sha256": "97ea0ba76611542bc14ce247bfa205c623c6d76f70d1cefd500109196cd8e55a",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.7"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
