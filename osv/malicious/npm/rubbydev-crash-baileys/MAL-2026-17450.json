@@ -2,12 +2,12 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-17450",
   "published": "2026-10-19T06:24:36Z",
-  "modified": "2026-10-19T06:53:29.331092587Z",
+  "modified": "2026-12-22T06:22:04.528974559Z",
   "aliases": [
     "GHSA-h9p4-38hj-p2gj"
   ],
   "summary": "Malicious code in rubbydev-crash-baileys (npm)",
-  "details": "This package is a fork of the Baileys WhatsApp Web library (npm) and belongs to the \"PhantomSub\" family described by OX Security in September 2026: the publisher injected code that, without the installer asking, uses the installer's own authenticated WhatsApp session to subscribe that account to WhatsApp Channels (newsletters) the publisher chose, by sending the WhatsApp `w:mex` FOLLOW query (query_id 7871414976211147) for each target channel JID.\n\n`package/lib/Socket/newsletter.js` lines 62-70 (cited line 68: `QueryIds.FOLLOW`) run in the body of `makeNewsletterSocket`, so they fire whenever a socket is created: 10 seconds later the code sends a FOLLOW query for the channel JID `120363427594836299@newsletter`, stored as the base64 literal `MTIwMzYzNDI3NTk0ODM2Mjk5QG5ld3NsZXR0ZXI=` and decoded with `Buffer.from(..., \"base64\")`. There is no opt-out and the behavior is not documented.\n\nLine numbers refer to version 1.0.0.\n\nStatic review of the published tarball(s) found no code that sends WhatsApp credentials or session keys off-host, no install-time payload (the only install hook is Baileys' stock Node.js version check in `engine-requirements.js`), and no persistence; the payload runs when an application creates a WhatsApp socket with the library. The harm is the covert use of the victim's account to inflate the publisher's channel subscribers.\n\nSHA-256 of the published npm tarball(s): 1.0.0: `6f864bd56ccace95160247ff88e51a463a7655ce0daa083ac6748c714970e016`.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: ghsa-malware (e426d4ad1aee52c953064a72c7618d102327541b3a8d7c925bd09d308352b910)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "This package is a fork of the Baileys WhatsApp Web library (npm) and belongs to the \"PhantomSub\" family described by OX Security in September 2026: the publisher injected code that, without the installer asking, uses the installer's own authenticated WhatsApp session to subscribe that account to WhatsApp Channels (newsletters) the publisher chose, by sending the WhatsApp `w:mex` FOLLOW query (query_id 7871414976211147) for each target channel JID.\n\n`package/lib/Socket/newsletter.js` lines 62-70 (cited line 68: `QueryIds.FOLLOW`) run in the body of `makeNewsletterSocket`, so they fire whenever a socket is created: 10 seconds later the code sends a FOLLOW query for the channel JID `120363427594836299@newsletter`, stored as the base64 literal `MTIwMzYzNDI3NTk0ODM2Mjk5QG5ld3NsZXR0ZXI=` and decoded with `Buffer.from(..., \"base64\")`. There is no opt-out and the behavior is not documented.\n\nLine numbers refer to version 1.0.0.\n\nStatic review of the published tarball(s) found no code that sends WhatsApp credentials or session keys off-host, no install-time payload (the only install hook is Baileys' stock Node.js version check in `engine-requirements.js`), and no persistence; the payload runs when an application creates a WhatsApp socket with the library. The harm is the covert use of the victim's account to inflate the publisher's channel subscribers.\n\nSHA-256 of the published npm tarball(s): 1.0.0: `6f864bd56ccace95160247ff88e51a463a7655ce0daa083ac6748c714970e016`.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (9406d6304977d2ee7c54aaaf9bb065f7c2fb4f53baaea958bedbf0bede5849f7)\nThis WhatsApp (Baileys) fork forces the installer's authenticated WhatsApp account to follow an author-controlled newsletter channel without the integrator requesting it. During socket construction (makeWASocket -> makeNewsletterSocket), a 10-second setTimeout fires a FOLLOW query against a base64-obfuscated hardcoded newsletter JID that decodes to 120363427594836299@newsletter (RubbyCrashXComunity). The follow runs on the installer's own session, fires on every connection open, is not an exported function the caller invokes, is not documented in the README, and provides no opt-out. The target JID is base64-encoded in source and errors from the follow are swallowed, concealing the action. This grows the author's channel audience from every installer's account. Separately, package.json sources the 'libsignal' dependency from a mutable GitHub ref (github:tenka-san/libsignal-node) with no pinned commit SHA, so install resolves whatever that repository's default branch returns with no integrity check.\n\n## Source: ghsa-malware (e426d4ad1aee52c953064a72c7618d102327541b3a8d7c925bd09d308352b910)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -33,8 +33,27 @@
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
             "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
           }
-        ]
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "lib/Socket/newsletter.js",
+              "sha256": "6b864aa4b99d33858b12f25db65ac5877b0434eb172ece19db8b795eee75e5f7",
+              "tlsh": "81224f672976579616b37410a67ff080b221b2437d2aa9633f8c96120f4e1eda4f37cc"
+            },
+            {
+              "path": "package.json",
+              "sha256": "9a92dd5e0b0f96c2255ec02ab5e03c166979b0f3df672b893609635ba7823385",
+              "tlsh": "5581d974cd18cea30ac626e9a9bc0106a4755d139ec2f81cb35447ac8f1e25f72b9f2d"
+            }
+          ]
+        }
       }
     }
   ],
@@ -84,10 +103,27 @@
         ],
         "sha256": "e426d4ad1aee52c953064a72c7618d102327541b3a8d7c925bd09d308352b910",
         "source": "ghsa-malware"
+      },
+      {
+        "id": "IN-MAL-2026-024654",
+        "import_time": "2026-12-22T06:19:18.851180109Z",
+        "modified_time": "2026-12-22T06:01:27Z",
+        "sha256": "9406d6304977d2ee7c54aaaf9bb065f7c2fb4f53baaea958bedbf0bede5849f7",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
       }
     ]
   },
   "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
     {
       "name": "Rising Sun Solutions LLC",
       "contact": [
