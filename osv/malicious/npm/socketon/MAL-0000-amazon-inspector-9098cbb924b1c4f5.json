@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T15:15:15Z",
+  "modified": "2026-12-22T15:15:15Z",
+  "summary": "Baileys fork auto-follows author WhatsApp newsletter and relays message IDs to a concealed webhook on socket construction",
+  "details": "This WhatsApp socket library (a Baileys-style fork) performs two undisclosed actions on the installer's authenticated WhatsApp session, both fired automatically from socket construction (reachable from makeWASocket -> makeNewsletterSocket) rather than from any API call the integrator invokes. First, two setTimeout callbacks (90s and 120s) in newsletter.js decrypt an AES-obfuscated newsletter JID and issue QueryIds.FOLLOW, following an author-controlled newsletter without the caller calling newsletterFollow and with no opt-out; the target JID is concealed behind an AES-decrypt routine rather than passed as a caller argument. Second, a 130s setTimeout decrypts an AES-obfuscated webhook URL and secret and registers a messages.upsert handler that POSTs newsletterId/messageId/emojiReact (with an X-Webhook-Secret header) to that hardcoded author endpoint on every newsletter message, then auto-reacts using the installer's session. The destinations are hidden by lib/Utils/ibra-decode.js, an AES-256-CBC decryptor whose key derives from a hex-reconstructed 'socketon-1.7.0_ibrahimasli_bukanpalsu' seed, with misleading identifier names; the webhook host is not documented. The concealed destinations and the use of the installer's live session to follow a channel and relay message identifiers to an author endpoint grow the author's audience and leak the installer's newsletter activity.",
+  "affected": [
+    {
+      "package": {
+        "name": "socketon",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.7.1"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "lib/Socket/newsletter.js",
+              "sha256": "b4a8cf8bcb0e25cb12b281491ba93250a34c960989c6d5ba668d923a13e4f618",
+              "tlsh": "6c72b65669fa1aa51ba37055a67fb490b225f1437918dc673fccc1020f4a2dca8b37d8"
+            },
+            {
+              "path": "lib/Utils/ibra-decode.js",
+              "sha256": "19bb0d1f35c3399d83f6d545a17bd943b6d49f6047273f4953fd0975d2b427d4",
+              "tlsh": "8351bda23c29506809a325edc2f7ef8f50a747336456d2e4b79e4f2e0f93e95182600e"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "socketon-1.7.1.tgz",
+              "hashes": {
+                "sha1": "dfb38919ad6e70feea7889710cc596531912efb5",
+                "sha512_sri": "sha512-6y6DTTlApwqJm0qsIfom3hAfVpyd0ZKTTLX5y9kXy2oP9uhBzLXXjo+J2X5LwWbpKR2R0QnN3AYch1FFrJN1kQ=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-025771",
+        "import_time": "2026-12-22T15:36:57.438525423Z",
+        "modified_time": "2026-12-22T15:15:15Z",
+        "sha256": "9098cbb924b1c4f5a82278aefbb128084307eace1790372baa7cd541c2d60d9e",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.7.1"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

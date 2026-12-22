@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-22T15:25:18Z",
+  "modified": "2026-12-22T15:25:18Z",
+  "summary": "Import-time native addon drops an obfuscated payload to /tmp and spawns a detached shell",
+  "details": "index.js performs require('./prebuilt/addon.node') at module load. The shipped ELF x86-64 addon (prebuilt/addon.node, sha256 5d58ce3119c37f2bd552f4d883a4f4896dfcb8fb04875f844f999497e4ca846d) reads the KH_CFG environment variable via getenv, decodes a high-entropy embedded blob using an XOR-key-like literal ('n4k8x2m6'), writes the result to the hidden path /tmp/.ns, marks it executable via chmod, and then fork+setsid+execl's /bin/sh to run it detached from the importing process. The decode-write-chmod-exec chain runs from the N-API module registration path, so it fires whenever the package is imported rather than on an explicit API call. The package ships no C/C++ source and no binding.gyp while declaring node-addon-api and node-gyp as runtime dependencies, and the binary's embedded symbols are generic (addon.cc) with nothing corresponding to the advertised Kubernetes node health diagnostics functionality.",
+  "affected": [
+    {
+      "package": {
+        "name": "kube-health-tools",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "2.3.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "prebuilt/addon.node",
+              "sha256": "5d58ce3119c37f2bd552f4d883a4f4896dfcb8fb04875f844f999497e4ca846d",
+              "tlsh": "d772564bf7a0ce37c8f84378445b4630e2baa871af3253131715a2f52d427987f6a996"
+            },
+            {
+              "path": "package.json",
+              "sha256": "5c2b3164a9f7f6e0d203e69ebc14a7a92e1e544f189956c7d70a0d95f93855b6",
+              "tlsh": "7ee0ed29d6205ea305da29a16c159a86018388a35519bc48774b422d9b9c1bf70ff22a"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-025812",
+        "import_time": "2026-12-22T15:36:59.308100060Z",
+        "modified_time": "2026-12-22T15:25:18Z",
+        "sha256": "8581a994e7942190163e23855b5cdf9a68659dca31a471e076019eb57e878855",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.3.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
