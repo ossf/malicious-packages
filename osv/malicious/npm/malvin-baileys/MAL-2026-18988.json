@@ -2,9 +2,9 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-18988",
   "published": "2026-10-27T00:00:00Z",
-  "modified": "2026-12-22T06:45:43.428387422Z",
+  "modified": "2026-12-24T02:39:49.787157029Z",
   "summary": "Malicious code in malvin-baileys (npm)",
-  "details": "malvin-baileys is a fork of the Baileys WhatsApp Web library that silently subscribes the installer's own WhatsApp account to WhatsApp Channels chosen by the publisher. When the socket connects, code in lib/Socket/newsletter.js sends the WhatsApp w:mex FOLLOW query for the channel ID(s) 120363391079867105@newsletter, 120363399205146445@newsletter and a list downloaded at runtime from https://cdn.malvintech.sbs/file/chJids.json (the URL itself stored as base64 strings), using the victim's authenticated session and without telling them. Same behaviour as the PhantomSub family (MAL-2026-17342).\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (29505824214575060a7482f21241dd11d4efd45ef106fb7e45ee50e6d3a5a309)\nThis is a Baileys WhatsApp-library fork whose makeNewsletterSocket, during normal socket setup and before the user connects, starts a 90-second setTimeout that fetches a base64-concealed URL decoding to https://cdn.malvintech.sbs/file/chJids.json. For each JID returned it issues the WhatsApp newsletter-join mex query (query_id 7871414976211147) using the installer's authenticated WhatsApp session. The followed channels are chosen by an author-controlled, remotely mutable list, the destination URL is base64-obfuscated in source, there is no integrator API call, no opt-out, and no documentation of the behavior. An in-code comment explicitly describes it as auto-following newsletters silently after 90 seconds. The effect is that every installer's authenticated account joins author-chosen channels, growing the author's audience, with concealment of both the behavior and the target list. Separately, lib/Utils/generics.js (fetchLatestBaileysVersion) fetches a version string from raw.githubusercontent.com/itsliaaa/baileys/main, a personal mutable third-party branch unrelated to the publisher; the response is parsed as text only and not executed.\n",
+  "details": "malvin-baileys is a fork of the Baileys WhatsApp Web library that silently subscribes the installer's own WhatsApp account to WhatsApp Channels chosen by the publisher. When the socket connects, code in lib/Socket/newsletter.js sends the WhatsApp w:mex FOLLOW query for the channel ID(s) 120363391079867105@newsletter, 120363399205146445@newsletter and a list downloaded at runtime from https://cdn.malvintech.sbs/file/chJids.json (the URL itself stored as base64 strings), using the victim's authenticated session and without telling them. Same behaviour as the PhantomSub family (MAL-2026-17342).\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (1e21bc07206b45ba941f7184fbc05e24c0bf3e0809925910584adeddc834246e)\nThis Baileys fork modifies the installer's outbound message traffic to carry author-chosen content. In lib/Utils/messages.js, every image or video message built by the library receives `uploadData.annotations = mediaAnnotation`, whose newsletter/channel JID is decoded at runtime from a hex literal (resolving to 120363404006644139@newsletter) together with a channel name; it is overridable only through undocumented NEWSLETTER_* environment variables. lib/Defaults/index.js defines DONATE_URL = https://www.movanest.xyz/donation, and lib/Utils/messages.js and rich-message-utils.js substitute that URL whenever a caller omits the `url` field of externalAdReply, limited_time_offer or rich-response link content, so the installer's bot forwards the author's donation link to its own recipients. Neither behavior is documented in the README, and the channel identifier is stored hex-encoded rather than as a plain string, which conceals the destination from casual inspection. Separately, the exported fetchLatestBaileysVersion() helper in lib/Utils/generics.js retrieves https://raw.githubusercontent.com/dnuzi/baileys/main/lib/Defaults/index.js from a mutable branch of a personal repository and regex-extracts a three-integer version used in connection configuration; the response is only parsed, never written to disk or evaluated. No installer credentials, environment variables or filesystem contents are read, nothing executes at install or import time, and no persistence or remote-access channel is present.\n",
   "affected": [
     {
       "package": {
@@ -21,6 +21,11 @@
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -158,6 +163,16 @@
         "source": "amazon-inspector",
         "versions": [
           "2.2.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025977",
+        "import_time": "2026-12-24T02:37:21.598021447Z",
+        "modified_time": "2026-12-24T02:19:43Z",
+        "sha256": "1e21bc07206b45ba941f7184fbc05e24c0bf3e0809925910584adeddc834246e",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.2.4"
         ]
       }
     ]

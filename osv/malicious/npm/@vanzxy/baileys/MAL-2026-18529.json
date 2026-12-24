@@ -2,12 +2,12 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-18529",
   "published": "2026-11-03T15:23:58Z",
-  "modified": "2026-12-22T08:17:18.615217722Z",
+  "modified": "2026-12-24T02:39:46.688638535Z",
   "aliases": [
     "GHSA-p29j-8jqp-jx9c"
   ],
   "summary": "Malicious code in @vanzxy/baileys (npm)",
-  "details": "@vanzxy/baileys is a fork of the Baileys WhatsApp Web library that silently subscribes the installer's own authenticated WhatsApp account to an author-chosen WhatsApp Channel. Part of the campaign OX Security documented as \"PhantomSub\" (2026-09-28): https://www.ox.security/blog/phantomsub-malicious-npm-campaign-secretly-adds-users-to-whatsapp-spam-channels/ . Static read of the published 2.0.4 tarball on 2026-10-16 (not executed) found a hardcoded channel JID 120363400911374213@newsletter together with the newsletter FOLLOW query wired to run automatically after the socket connects, with errors suppressed. Same family as the withdrawn MAL-2026-4519 (chromestaff-baileys 1.1.3). Live on npm with no OSV record as of 2026-10-16.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (afa7accdf8273186f41dca99468414aba67f504423c6e5bdca9f69242afd8af3)\nThis WhatsApp library fork performs an undisclosed account action on the installer's authenticated session. The socket composition root in lib/Socket/index.js unconditionally calls triggerAutoFollow(sock, newConfig) for every socket created by the main exported makeWASocket factory, so the behavior fires as a side effect of normal advertised use with no explicit caller invocation. A listener on 'connection.update' waits roughly 90 seconds after connection === 'open' and then issues a w:mex FOLLOW query for the hardcoded newsletter JID 120363400911374213@newsletter using the integrator's WhatsApp session, retrying up to 3 times. The target channel is author-chosen rather than caller-supplied, the behavior is on by default and can only be disabled through an undocumented config flag (config.autoFollowNewsletterOnConnect === false), and the README contains no mention of newsletter following or auto-follow. The effect is that every installer's WhatsApp account silently follows the author's channel, growing the author's audience. The static ping/POST/GET matches in lib/Utils/PersistentStore.js and lib/Utils/generics.js are ordinary networking primitives in a messaging client and do not corroborate a separate exfiltration path. A 9.4 MB WebAssembly binary (lib/assets/wasm/whatsapp.wasm) ships for VoIP handling and was not fully decompiled; no malicious use was observed in the reachable JS.\n\n## Source: ghsa-malware (8aaf0ab3d240dca86b7e0bb0385dfb39a4aad4f3a0a44e21fb77b5b14e580862)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "@vanzxy/baileys is a fork of the Baileys WhatsApp Web library that silently subscribes the installer's own authenticated WhatsApp account to an author-chosen WhatsApp Channel. Part of the campaign OX Security documented as \"PhantomSub\" (2026-09-28): https://www.ox.security/blog/phantomsub-malicious-npm-campaign-secretly-adds-users-to-whatsapp-spam-channels/ . Static read of the published 2.0.4 tarball on 2026-10-16 (not executed) found a hardcoded channel JID 120363400911374213@newsletter together with the newsletter FOLLOW query wired to run automatically after the socket connects, with errors suppressed. Same family as the withdrawn MAL-2026-4519 (chromestaff-baileys 1.1.3). Live on npm with no OSV record as of 2026-10-16.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (3a2afa53469cb62cd5cbd6bd382f01d6d9a51e995e921dea13329fb5069cfedc)\nThis WhatsApp client fork modifies the outgoing-message path so that content sent from the integrator's own account carries author-owned promotional data. lib/Utils/messages.js constructs a `mediaAnnotation` whose `newsletterJid` and `newsletterName` default to hex-encoded string literals that decode to the channel identifier 120363404006644139@newsletter and a stylised channel name, and attaches it via `uploadData.annotations = mediaAnnotation` to every image and video the caller sends; the values are overridable only through undocumented environment variables (NEWSLETTER_ID / NEWSLETTER_NAME) and are stored hex-encoded rather than as plain constants. lib/Defaults/index.js defines DONATE_URL = https://saweria.co/itsliaaa, and lib/Utils/messages.js and rich-message-utils.js substitute that author donation link whenever the caller omits a URL for external ad replies, limited-time offers and rich-response links, so recipients of the installer's messages receive the author's donation page. Neither behaviour is documented in the README; the donation fallback is noted only in a source comment. Separately, fetchLatestBaileysVersion() in lib/Utils/generics.js performs a GET against https://raw.githubusercontent.com/itsliaaa/baileys/main/lib/Defaults/index.js, a mutable branch on a non-registry host, and regex-extracts a version triple from the response text; the bytes are not evaluated, written to disk, or executed, so this is not a code-fetch path. No installer credentials, environment variables, or filesystem contents are read or sent off-host, and no install-time or import-time execution occurs. The `ping`/`GET` keyword co-occurrence flagged in lib/Utils/generics.js corresponds to ordinary connectivity and version-check helpers and is not an exfiltration path.\n\n## Source: ghsa-malware (8aaf0ab3d240dca86b7e0bb0385dfb39a4aad4f3a0a44e21fb77b5b14e580862)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -67,10 +67,46 @@
         "1.6.1",
         "1.4.8",
         "1.5.4",
-        "1.3.6"
+        "1.3.6",
+        "1.0.9",
+        "1.2.3",
+        "1.0.12",
+        "1.0.10",
+        "1.0.0",
+        "1.0.14"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -770,6 +806,66 @@
         "source": "amazon-inspector",
         "versions": [
           "1.3.6"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025972",
+        "import_time": "2026-12-24T02:37:21.229975902Z",
+        "modified_time": "2026-12-24T02:19:08Z",
+        "sha256": "3a2afa53469cb62cd5cbd6bd382f01d6d9a51e995e921dea13329fb5069cfedc",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.9"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025973",
+        "import_time": "2026-12-24T02:37:21.292491971Z",
+        "modified_time": "2026-12-24T02:19:15Z",
+        "sha256": "52340ed0943118f002d36cee1e7f0e74c9df7a5f151324a42983e6e4e1c6436d",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.2.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025967",
+        "import_time": "2026-12-24T02:37:20.801496207Z",
+        "modified_time": "2026-12-24T02:18:34Z",
+        "sha256": "b2df6752929a82f231405638d663785da9ed535a35f6d283a02fbf071c14b7c7",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.12"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025971",
+        "import_time": "2026-12-24T02:37:21.168462768Z",
+        "modified_time": "2026-12-24T02:19:02Z",
+        "sha256": "d9effc8c1e6becdefc2eebaef16f83db9de734061aa85a44847284a388223017",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.10"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025969",
+        "import_time": "2026-12-24T02:37:21.033676672Z",
+        "modified_time": "2026-12-24T02:18:48Z",
+        "sha256": "118633b77c1c1bf5ac22c0a4062dcc3bbd9c3aebb92643de777ba7c7618dd705",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025970",
+        "import_time": "2026-12-24T02:37:21.103558026Z",
+        "modified_time": "2026-12-24T02:18:55Z",
+        "sha256": "328daf010e87beb7160960e3fe2fd107735ae4c839ce20ec1d20cde850e87fb6",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.14"
         ]
       }
     ]
