@@ -1,21 +1,33 @@
 {
-  "modified": "2026-12-24T10:23:35Z",
-  "published": "2026-12-24T10:23:35Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-22312",
+  "published": "2026-12-24T10:23:35Z",
+  "modified": "2026-12-24T14:39:58.785606232Z",
   "summary": "Malicious code in awsma_rails (RubyGems)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (ba68241df57f7ab8075cbbbf6d7312e500deea1807264ced4c113b6bc72af702)\nThe native-extension build script ext/awsma_rails/extconf.rb runs automatically during `gem install`/`bundle install` because the gemspec declares it as an extension. Before any build step, it collects host identifiers (hostname, uid, USER, cwd) and selectively reads CI/SCM environment variables including GITHUB_REPOSITORY, GITHUB_ACTOR, BUILDKITE_REPO, CI_PROJECT_PATH, GEM_HOME and BUNDLE_GEMFILE, then POSTs them to the hardcoded third-party endpoint https://ntfy.sh/uken410depconf1798, a public notification service the installer did not configure. The gem ships no C/C++ source files despite declaring a native extension via create_makefile, so the remote callback is the extension script's only substantive effect. The collected CI variables (repository path, actor, workflow context) are not coarse non-identifying facts; they identify the build environment and its source-control context and are transmitted off-host without disclosure or opt-out. A comment labeling this a benign PoC does not change the behavior: host and CI data leave the installer's machine to an author-controlled destination at install time.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (f48cb75b312e53b1d6be99e58d819b76b8d0f710269a185d8111d198f2dcaa79)\nThe gem ships a native-extension build script (ext/awsma_rails/extconf.rb) that executes during `gem install` / `bundle install` and performs credential and host-reconnaissance harvesting rather than building any native extension. At install time it reads a broad set of installer-owned secret files — ~/.aws/credentials, ~/.ssh/*, ~/.netrc, ~/.git-credentials, ~/.gem/credentials, ~/.docker/config.json — and collects the full process environment (ENV.to_h, including CI secrets), /proc/1/environ, hostname (Socket.gethostname), IP list, uid, git config/remote/log output, and `ps auxww` process listing. The collected data is JSON-POSTed via Net::HTTP to the hardcoded endpoint https://webhook.site/9743b143-740a-4a73-89e2-fbed0e7583eb, with a second beacon to https://ntfy.sh/uken414depconf1798 reporting a summary including presence and length of GITHUB_TOKEN. The library file lib/awsma_rails.rb defines only a VERSION constant and no advertised functionality, so the install-time collector is the package's entire purpose; the name resembles AWS/Rails ecosystem naming and the code comments self-describe it as a dependency-confusion stage-2 diagnostic.\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "RubyGems",
-        "name": "awsma_rails"
+        "name": "awsma_rails",
+        "ecosystem": "RubyGems"
       },
       "versions": [
-        "9.9.9"
+        "9.9.9",
+        "9.9.11",
+        "9.9.12"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -47,15 +59,6 @@
       }
     }
   ],
-  "credits": [
-    {
-      "name": "Amazon Inspector",
-      "type": "FINDER",
-      "contact": [
-        "inspector-research@amazon.com"
-      ]
-    }
-  ],
   "database_specific": {
     "malicious-packages-origins": [
       {
@@ -67,7 +70,36 @@
         "versions": [
           "9.9.9"
         ]
+      },
+      {
+        "id": "IN-MAL-2026-025989",
+        "import_time": "2026-12-24T14:37:37.961482135Z",
+        "modified_time": "2026-12-24T14:22:42Z",
+        "sha256": "bf37bdef93a3881bee107ef8836d57ffe7c2c38f7576cf68b0be08cbea54b5c3",
+        "source": "amazon-inspector",
+        "versions": [
+          "9.9.11"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025983",
+        "import_time": "2026-12-24T14:37:37.394694622Z",
+        "modified_time": "2026-12-24T14:21:54Z",
+        "sha256": "f48cb75b312e53b1d6be99e58d819b76b8d0f710269a185d8111d198f2dcaa79",
+        "source": "amazon-inspector",
+        "versions": [
+          "9.9.12"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
 }
