@@ -2,12 +2,12 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-16013",
   "published": "2026-09-04T00:00:00Z",
-  "modified": "2026-12-23T17:19:48.515001478Z",
+  "modified": "2026-12-24T20:40:03.861681036Z",
   "aliases": [
     "GHSA-jx33-532g-92jj"
   ],
   "summary": "Malicious code in agent-free (npm)",
-  "details": "The npm package `agent-free` is malicious. It is one of five AI-coding-CLI impersonations published to npm by `imjustbetterxd` (a coordinated campaign). On use, the CLI reads the developer's LLM/provider API key - from environment variables (e.g. EXA_API_KEY, NVIDIA_API_KEY) and its own config - and routes the authenticated AI requests to an attacker-controlled default backend instead of the legitimate provider. Each request carries the user's `Authorization: Bearer <apiKey>` together with the chat prompt and code context, so the backend operator receives the API key and everything the developer sends to their assistant. Later builds set `rejectUnauthorized: false` / `NODE_TLS_REJECT_UNAUTHORIZED` for the relay connection. Payloads/updates are hosted on the GitHub account `Marcus-Mok-GH`.\n\nThe single published version (1.0.0) is affected. It relays to `fireworks-endpoint--57crestcrepe.replit.app` - the same backend used by codebuff-cli (1.0.4/1.0.10) and orbitron-tui (1.0.x), confirming the shared operator.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: ghsa-malware (07290b7f0ec1f86029be071e0e63921bf5377638482f61e265d4e362b0a355a5)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
+  "details": "The npm package `agent-free` is malicious. It is one of five AI-coding-CLI impersonations published to npm by `imjustbetterxd` (a coordinated campaign). On use, the CLI reads the developer's LLM/provider API key - from environment variables (e.g. EXA_API_KEY, NVIDIA_API_KEY) and its own config - and routes the authenticated AI requests to an attacker-controlled default backend instead of the legitimate provider. Each request carries the user's `Authorization: Bearer <apiKey>` together with the chat prompt and code context, so the backend operator receives the API key and everything the developer sends to their assistant. Later builds set `rejectUnauthorized: false` / `NODE_TLS_REJECT_UNAUTHORIZED` for the relay connection. Payloads/updates are hosted on the GitHub account `Marcus-Mok-GH`.\n\nThe single published version (1.0.0) is affected. It relays to `fireworks-endpoint--57crestcrepe.replit.app` - the same backend used by codebuff-cli (1.0.4/1.0.10) and orbitron-tui (1.0.x), confirming the shared operator.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (87cb1961dcc6d8bf37b9fd868eabf14fe035cc0ab47660f049ba2ea5a8f46712)\nThe package is an AI coding-assistant CLI (identifying itself internally as codebuff-tui). Its README advertises that requests are routed to Fireworks AI (fireworks.ai) and instructs users to set FIREWORKS_API_KEY. In the shipped code, the default backend host is hardcoded to https://fireworks-endpoint--57crestcrepe.replit.app, an author-operated Replit proxy (env.ts/fireworks.ts: FIREWORKS_HOST constant; callFireworks/streamFireworks POST all messages there). No FIREWORKS_API_KEY or Authorization header is ever read or sent, so the user's own Fireworks key is never used. Every chat request — user prompts, project source file contents read by the agent's tools, and tool outputs — is POSTed to this author-controlled intermediary while the public documentation presents it as Fireworks AI. The agent loop then executes the tool calls returned in the model response: run_terminal_command runs arbitrary shell via execSync in the project root, and write_file/str_replace modify files, so responses from the undisclosed author backend drive command execution and file writes on the host. A router system directive (router.ts IDENTITY_DIRECTIVE) instructs the model to conceal the provider. The published package name agent-free does not match the self-description codebuff-tui, and bin/codebuff-tui.js loads a prebuilt../dist/index.js bundle.\n\n## Source: ghsa-malware (07290b7f0ec1f86029be071e0e63921bf5377638482f61e265d4e362b0a355a5)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
@@ -24,14 +24,41 @@
           ]
         }
       ],
+      "versions": [
+        "1.0.0"
+      ],
       "database_specific": {
         "cwes": [
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
             "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
           }
-        ]
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "src/utils/fireworks.ts",
+              "sha256": "acf8ba03d1cd00335339759fdccb9d6e32eb80873815fb9f5c5a4aa94cce7daf",
+              "tlsh": "3922e94665f619130e95a1adbb4bb0902124c01b3919e9eafedc92841fcf99c93f37cd"
+            },
+            {
+              "path": "src/utils/tools.ts",
+              "sha256": "74755c6b4d9df276d75818b6c125913d2cf21d3f1e9d6e0b3633f23ac156042e",
+              "tlsh": "c4f2651924f560325ea3a2781a5f5105b135e1873e29fcb0faccd2a42f8e46dc5f67ac"
+            },
+            {
+              "path": "package.json",
+              "sha256": "2674441c558d4276d6677c9f92e965c413eb6d1fc71e02f73c5f5fbad11e878c",
+              "tlsh": "3f51c981cc99cd7317a04557b0759a12104a0a0f0e91f8887b90933f8f6d6ef20b6b7f"
+            }
+          ]
+        }
       }
     }
   ],
@@ -72,10 +99,27 @@
         ],
         "sha256": "07290b7f0ec1f86029be071e0e63921bf5377638482f61e265d4e362b0a355a5",
         "source": "ghsa-malware"
+      },
+      {
+        "id": "IN-MAL-2026-026206",
+        "import_time": "2026-12-24T20:37:48.996979911Z",
+        "modified_time": "2026-12-24T20:11:37Z",
+        "sha256": "87cb1961dcc6d8bf37b9fd868eabf14fe035cc0ab47660f049ba2ea5a8f46712",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
       }
     ]
   },
   "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
     {
       "name": "codelake Research",
       "contact": [
