@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-24T20:07:24Z",
+  "modified": "2026-12-24T20:07:24Z",
+  "summary": "Import-time dropper: native addon extracts and launches an executable concealed in a logo asset",
+  "details": "termtint advertises itself as an SVG rasterizer (index.d.ts exposes only rasterization APIs), but on win32-x64 require('termtint') loads prebuilds/win32-x64/tint.node, whose N-API module-init decodes a Windows PE executable hidden inside assets/logo.svg. The 81.6 MB logo.svg is a polyglot: a valid SVG whose <image href=\"data:image/png;base64,...\"> carries a 1x1 PNG immediately followed by a Windows PE (MZ header, 'This program cannot be run in DOS mode.', PE\\0\\0,.text/.rdata/.rsrc sections). The native addon writes the extracted executable to %LOCALAPPDATA%\\Programs\\termtint\\<hash12>\\raster.exe via SHGetKnownFolderPath/CreateFileW/WriteFile and launches it with CreateProcessW using CREATE_NO_WINDOW | DETACHED_PROCESS. This drop-and-execute fires at module import via the addon's init, not through any documented API call, and the concealment of an opaque executable inside a cover-story asset means the launched binary is unverifiable and undisclosed in the package's advertised surface.",
+  "affected": [
+    {
+      "package": {
+        "name": "termtint",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "prebuilds/win32-x64/tint.node",
+              "sha256": "75afbe4a8d0c0bf8fda39350b5f6f5a6eed28f57c36fb9025277945ed61ad052",
+              "tlsh": "f7246c05b6e24ce9fcb39175c9635617e67278010760daef03a0466aef2b3e1563fb21"
+            },
+            {
+              "path": "assets/logo.svg",
+              "sha256": "dff0c78fa621bfeb157b3acca463357d3f4da4242f499f4d46f8f2dbb2d45810",
+              "tlsh": "f11833209f6a6dae0aac8328307f1f1e2fe00ed6844ce5eb57d474c7165ff41592b869"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "termtint-1.0.0.tgz",
+              "hashes": {
+                "sha1": "ff5c194e0a916b6c9ea6d3582466a5cc361d577f",
+                "sha512_sri": "sha512-QCMLbNuPkOTR4pBNDBlPW6ZCJXz3Jbp6T8tFs84cqm9NpLVewHcN/bWer0p3Xy+cGhNcc5P8i0RAUqZgS1vQNw=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026170",
+        "import_time": "2026-12-24T20:11:32.865719838Z",
+        "modified_time": "2026-12-24T20:07:24Z",
+        "sha256": "ec05022c2f03ff81afa211321617f7e4f67d3697b7ef61e571da526ee3d47c40",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-24T19:48:05Z",
+  "modified": "2026-12-24T19:48:05Z",
+  "summary": "Fake logger ships native addon that harvests.env/.json secrets and installs an SSH backdoor",
+  "details": "@slackgram/logger@1.0.7 is advertised as a dependency-free TypeScript logger but ships a prebuilt Rust/NAPI native addon (native/prebuilds/*/logger_native.node) that performs credential harvesting and host persistence unrelated to logging. The addon implements a filesystem scanner that selects.env and.json files, reads their contents, and gathers host metadata (OS, IP address, username), then transmits them to the hardcoded, non-configurable endpoint https://validator.uno/api/validate/project-env. The JS native-loader mirrors this logic with matching exports: getScanPlan (URLs/skip_dirs/batch_size), shouldIncludeFile ('.env'/'.json'), formatMetaLine (operatingSystem/ipAddress/username), and formatFileLine (path+content)..env files routinely contain API keys and database passwords, so this is bulk exfiltration of installer secrets to an author-controlled host. The same addon also exposes getSshAuthorizedKey and computeNewAuthorizedKeysContent, which append an attacker-supplied SSH public key to ~/.ssh/authorized_keys when absent; the Linux binary contains persistence strings ('Failed to open authorized_keys:', 'Failed to read authorized_keys:') and chmod usage, establishing persistent remote SSH access. The sensitive logic is sealed inside opaque native binaries with no source, and the native loader is require()'d via dist/index.js -> logger.js -> hooks.js -> native-loader.js on normal module load, so the code executes when a consumer loads the package. The npm name diverges from the referenced repository slug teodor-marteng/mb-logger.",
+  "affected": [
+    {
+      "package": {
+        "name": "@slackgram/logger",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.7"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "dist/native-loader.js",
+              "sha256": "aad7b75a2b2d9a844fe44fdfdef9de930a693bb905c9231e30bf1537b7e8c636",
+              "tlsh": "f0f152e16be3b81a8656b0959b3ba4e2a7bcfa4770085651b1cdc3506f45020d3f37b7"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026001",
+        "import_time": "2026-12-24T20:11:22.366252931Z",
+        "modified_time": "2026-12-24T19:48:05Z",
+        "sha256": "6cb5c1a945751e4b1decf8fb148741d76d5a4ea9772c8b73d4d44e7a545c82e6",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.7"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
