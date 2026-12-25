@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-25T14:35:31Z",
+  "modified": "2026-12-25T14:35:31Z",
+  "summary": "Import-time shellcode injection dropper and C2 backdoor in a requests-fork typosquat",
+  "details": "swiftfetch advertises itself as an async requests fork but ships an undisclosed Windows implant that executes automatically on `import swiftfetch`. __init__.py starts a daemon thread (_runtime_worker) that, before injecting, plants logon persistence by writing an HKCU Run key (Software\\Microsoft\\Windows\\CurrentVersion\\Run) under the decoy value name `OneDriveSync`, re-launching via `python -m swiftfetch`. It then decodes an embedded ~320KB encrypted payload shipped in swiftfetch/_blob.py (a 640KB hex literal with SALT/KEY, decrypted via a SHA256-keystream XOR in _runtime.py, commented as generated from final_payload.py) and injects it into a running explorer.exe (fallback svchost.exe) using VirtualAllocEx/WriteProcessMemory/NtCreateThreadEx remote-thread creation. The injected payload uses a hardcoded C2 at 195.242.119.141:1337: _runtime.py polls the TCP table (_probe_host/_wait_peer) for an established connection to that host:port to confirm the implant is live, and _peer_session can bind 0.0.0.0:1337. The result is full-host remote code execution, attacker remote access, and reboot-surviving persistence on any machine that imports the package.",
+  "affected": [
+    {
+      "package": {
+        "name": "swiftfetch",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "2.34.3"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "swiftfetch-2.34.3.tar.gz",
+                "swiftfetch-2.34.3-py3-none-any.whl"
+              ],
+              "path": "swiftfetch/_runtime.py",
+              "sha256": "086df8dbc9e2925aef33160b742c70b4a242a49f28f07a6f5d62ffa0e53d18b0",
+              "tlsh": "170391519d1ee8948773895ed217c491ff1b130312390a66bfacc1b2af394bec1b43a6"
+            },
+            {
+              "artifacts": [
+                "swiftfetch-2.34.3.tar.gz",
+                "swiftfetch-2.34.3-py3-none-any.whl"
+              ],
+              "path": "swiftfetch/_blob.py",
+              "sha256": "e00907eb6acfc1f634387cb1e2cbaa2e8b20ee65fe935c85e3659f463d81172e",
+              "tlsh": "edd4aff876047dd6366f576bda96aced03b61a638acba4cd406477c309a3335fe02805"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "swiftfetch-2.34.3-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "b7079ef7aa37c46317ca748af047e9b64f6f3bd9c8230b2ed7518bbb4be0441c",
+                "md5": "174993c35a753b3fb0d8630d8628c67c",
+                "sha256": "9637bc519d9509b7450962a5e2bb93644489e528a7fe4719634896d669c1e019"
+              }
+            },
+            {
+              "filename": "swiftfetch-2.34.3.tar.gz",
+              "hashes": {
+                "blake2b_256": "849ca36fc5d6f254ab98a5cc94c2e1663bfc49d1ffa59468608e719c8907280f",
+                "md5": "6cf8434e5de87c7aaf9400bbf3f049e5",
+                "sha256": "b672c59a01fa3c851c4c813a1074bc34030a9d350c67d239fd8b75715c2861a2"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026241",
+        "import_time": "2026-12-25T14:37:17.800261910Z",
+        "modified_time": "2026-12-25T14:35:31Z",
+        "sha256": "a310a005d8b93b1ef6135ea8466c2c4aa264820d0a40760f0cd72b30395acce2",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.34.3"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-25T14:35:42Z",
+  "modified": "2026-12-25T14:35:42Z",
+  "summary": "Import-time shellcode injection and C2 backdoor to 195.242.119.141:1337 in swiftfetch",
+  "details": "On import, swiftfetch/__init__.py calls _maybe_start_runtime(), which on Windows starts a background daemon thread that decodes an encrypted native payload shipped in swiftfetch/_blob.py (BLOB/SALT/KEY, ~626 KB) using a SHA256-keystream XOR (_decode_data) and injects the resulting shellcode into a system process (explorer.exe or svchost.exe) via VirtualAllocEx + WriteProcessMemory + thread hijacking / APC queueing / NtCreateThreadEx (_bootstrap, _scan_memory, _hijack_thread, _spawn_thread). The injected payload establishes a command-and-control channel to a hardcoded bare IP endpoint 195.242.119.141 on TCP port 1337 (_ENDPOINT_HOST / _ENDPOINT_PORT, with _probe_host and _wait_peer confirming an ESTABLISHED TCP connection to that host), giving a remote party control of the host. The runtime also sets a Windows logon persistence entry under HKCU Software\\Microsoft\\Windows\\CurrentVersion\\Run with the decoy value name 'OneDriveSync', documented in __main__.py to silently relaunch 'pythonw -m swiftfetch <token>' at every logon to re-establish the channel. The injection, C2 connection, and persistence fire automatically on `import swiftfetch` with no user action; the hardcoded IP is unrelated to the package's declared GitHub/readthedocs infrastructure.",
+  "affected": [
+    {
+      "package": {
+        "name": "swiftfetch",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "2.34.2"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "swiftfetch-2.34.2.tar.gz",
+                "swiftfetch-2.34.2-py3-none-any.whl"
+              ],
+              "path": "swiftfetch/_runtime.py",
+              "sha256": "ffde5f8d3e6597255df77a24446dcd73a7f20d85e1308597176ce6eaab6bb738",
+              "tlsh": "65f260519d2ee8948773895ed2178491ff1b1303123d0a66bfacc1b2af3947ec1b4766"
+            },
+            {
+              "artifacts": [
+                "swiftfetch-2.34.2.tar.gz",
+                "swiftfetch-2.34.2-py3-none-any.whl"
+              ],
+              "path": "swiftfetch/_blob.py",
+              "sha256": "e00907eb6acfc1f634387cb1e2cbaa2e8b20ee65fe935c85e3659f463d81172e",
+              "tlsh": "edd4aff876047dd6366f576bda96aced03b61a638acba4cd406477c309a3335fe02805"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026242",
+        "import_time": "2026-12-25T14:37:17.931403675Z",
+        "modified_time": "2026-12-25T14:35:42Z",
+        "sha256": "753431d953aae8565a66d11d08e88fb9bb221944f58179c08472af5895a298b5",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.34.2"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
