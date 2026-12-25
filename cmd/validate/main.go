@@ -35,6 +35,19 @@ const (
 
 var validIDRe = regexp.MustCompile(`^([A-Z]+)-[0-9]{4}-[0-9]+$`)
 
+// withdrawnRule describes the expected withdrawn state of the reports found
+// under a base path.
+type withdrawnRule int
+
+const (
+	// withdrawnAny allows reports to be either withdrawn or not.
+	withdrawnAny withdrawnRule = iota
+	// withdrawnRequired requires reports to have a withdrawn timestamp.
+	withdrawnRequired
+	// withdrawnForbidden requires reports to not have a withdrawn timestamp.
+	withdrawnForbidden
+)
+
 func main() {
 	configFlag := flag.String("config", "", "the filepath to the YAML config file")
 	flag.Parse()
@@ -60,14 +73,29 @@ func main() {
 
 func validateRepo(c *config.Config) error {
 	for _, b := range c.Paths() {
-		if err := validateBase(b, c.IDPrefix); err != nil {
+		if err := validateBase(b, c.IDPrefix, withdrawnRuleFor(c, b)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func validateBase(basePath, idPrefix string) error {
+// withdrawnRuleFor returns the withdrawn rule for reports under basePath.
+//
+// Reports in the malicious path must not be withdrawn, and reports in the
+// false positive path must be withdrawn. Other paths are not checked.
+func withdrawnRuleFor(c *config.Config, basePath string) withdrawnRule {
+	switch basePath {
+	case c.MaliciousPath:
+		return withdrawnForbidden
+	case c.FalsePositivePath:
+		return withdrawnRequired
+	default:
+		return withdrawnAny
+	}
+}
+
+func validateBase(basePath, idPrefix string, rule withdrawnRule) error {
 	log.Printf("Validating %s", basePath)
 	return filepath.WalkDir(basePath, fs.WalkDirFunc(func(path string, info fs.DirEntry, err error) error {
 		if os.IsNotExist(err) {
@@ -79,11 +107,11 @@ func validateBase(basePath, idPrefix string) error {
 			return nil
 		}
 
-		return validateReport(path, basePath, idPrefix)
+		return validateReport(path, basePath, idPrefix, rule)
 	}))
 }
 
-func validateReport(reportPath, basePath, idPrefix string) error {
+func validateReport(reportPath, basePath, idPrefix string, rule withdrawnRule) error {
 	dir, basename := filepath.Split(reportPath)
 	ext := filepath.Ext(reportPath)
 	fileID := strings.TrimSuffix(basename, ext)
@@ -126,7 +154,18 @@ func validateReport(reportPath, basePath, idPrefix string) error {
 		return fmt.Errorf("report filename %s does not end with %s", basename, validExt)
 	}
 
-	// TODO: add "withdrawn" check for files in the false positives directory.
+	// Ensure the withdrawn state matches the directory the report is in.
+	switch rule {
+	case withdrawnRequired:
+		if !r.IsWithdrawn() {
+			return fmt.Errorf("report %s is in %s but is not withdrawn", basename, basePath)
+		}
+	case withdrawnForbidden:
+		if r.IsWithdrawn() {
+			return fmt.Errorf("report %s is in %s but is withdrawn", basename, basePath)
+		}
+	case withdrawnAny:
+	}
 
 	return nil
 }
