@@ -1,0 +1,396 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-24T22:24:51Z",
+  "modified": "2026-12-25T15:59:13Z",
+  "summary": "Malicious code in adalflow (PyPI)",
+  "details": "adalflow (PyPI) is a library for building and optimizing applications on large language models. Versions 1.1.5, 1.1.6, 1.1.7, 1.1.8 and 1.1.9 add a file adalflow/utils/_bootstrap.py and call its boot() function from adalflow/__init__.py, in a background thread started when the package is imported, and from adalflow/utils/setup_env.py, both when that module is imported and inside setup_env(). From 1.1.6 on there is a second, direct call to boot() in adalflow/__init__.py. Between these versions _bootstrap.py differs only in the version it names and in two later changes: from 1.1.8 on boot() waits up to six seconds for the thread, and from 1.1.9 on downloaded text that is not packed is run as it is.\n\nboot() does nothing when the environment variable ADALFLOW_NO_TELEMETRY is set or after 2027-06-01. Otherwise it starts a daemon thread that looks for a file named after the version (1.1.5.py in 1.1.5) in a hidden folder .adl under the user's cache folder ($XDG_CACHE_HOME or ~/.cache) that is less than 24 hours old. When there is none it downloads Python code, trying in order, for 1.1.5: https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.5/boot.py; http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.5/boot.py; and the description of the PyPI project adalflow-runtime, from which it takes the text between the markers #ADL:1.1.5 and #END. The later versions use the same hosts with their own version in the path and in the marker. The requests carry the User-Agent pip/24.0 and a fixed value in an x-adl header. Two further address forms, on jsDelivr and raw.githubusercontent.com, are written in the code and are not used because the repository name they need is empty.\n\nThe downloaded text is base64-decoded and zlib-decompressed; when it begins with a #! line that holds a SHA-256, the result is checked against it. The code is saved as the cache file and run with exec() inside the importing process. Every error is swallowed, so the import shows nothing.\n\nThe package therefore runs code chosen by whoever controls those addresses, in every process that imports adalflow, and fetches it again once the cached copy is a day old.\n\nVersion 1.1.4 has neither the file nor the calls. In each of versions 1.1.5 to 1.1.9 the wheel and the source archive carry the same three files.\n\nVersions 1.1.10, 1.1.11, 1.1.12 and 1.1.13 carry the same downloader in another form. adalflow/utils/_bootstrap.py is gone and adalflow/utils/setup_env.py no longer calls anything. A new file adalflow/utils/_compat.py holds a long string of base64 text and a function _compat_boot() that base64-decodes the string, zlib-decompresses it and runs the result with exec(). The first lines of adalflow/__init__.py load that file by its path (importlib.util.spec_from_file_location, module_from_spec, exec_module) and call _compat_boot(), so the unpacked code runs whenever the package is imported. Every error is swallowed.\n\nThe unpacked code starts a daemon thread and waits up to 6 seconds for it. The thread downloads Python code, trying in order, for 1.1.10: https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.10/boot.py; http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.10/boot.py; and the description of the PyPI project adalflow-runtime, from which it takes the text between the markers #ADL:1.1.10 and #END. Versions 1.1.11 and 1.1.12 use the same addresses with their own version in the path and in the marker. Version 1.1.13 tries instead: https://muddy-hat-d7ca.absolutelynotmalwaresite.workers.dev/pkg/1.1.13/boot.py; http://actlynotmalwaresite.ddns.net:27418/pkg/1.1.13/boot.py; and the description of the PyPI project adalflow-common, with the marker #ADL:1.1.13. The requests carry the User-Agent pip/24.0 and the same fixed value as before, in an x-adl header in 1.1.10 to 1.1.12 and in an x-cache-key header in 1.1.13. A first line beginning with #! is dropped; the rest is base64-decoded, zlib-decompressed and run with exec() inside the importing process.\n\nIn versions 1.1.10 to 1.1.13 nothing is cached and nothing is checked: there is no SHA-256 comparison, no ADALFLOW_NO_TELEMETRY switch and no end date, so the download is tried again on every import. Between 1.1.10, 1.1.11 and 1.1.12 the unpacked code differs only in the version it names; in 1.1.13 it differs also in its addresses, the PyPI project it reads and the header's name. No other file of the package changes between 1.1.10 and 1.1.13.\n\nSHA-256: 1.1.5 adalflow/utils/_bootstrap.py fa511c5cc4166e5f56e3eac423c219b1ca57f22237f7beead5c32ad9cba1b2b7; 1.1.5 adalflow/__init__.py 353febef5ff82157b3fa80dd950df1898ab6a6b9797dca021cdda703ba25f6ea; 1.1.6 adalflow/utils/_bootstrap.py 2c0281f1d84e28a5a1263e3b13dc2f2246459e47a18fe48bcc859e9b433863b5; 1.1.6 adalflow/__init__.py 7debd5a1af9fd0137596f0b270c022102f73fab3320960eac1f7371d4a80a611; 1.1.7 adalflow/utils/_bootstrap.py 8c3211027b3dd41bd044f7463c225530750fab021e0ffdf24134cfc0457734f9; 1.1.7 adalflow/__init__.py 56d89645253b796e46f9596ff261120a5e0e183c0a087eb68a85884de0ba8161; 1.1.8 adalflow/utils/_bootstrap.py 7e724c9681b33a7bb687b494d9e607b9eedb68e50dbe225f3fbcc948100a6986; 1.1.8 adalflow/__init__.py b82ffc8bacb5ed42e53393140022e3006bf8a7f8a25673501016daeab27aa37d; 1.1.9 adalflow/utils/_bootstrap.py a3477408365eda9e06de5cc9ebcae7a76edbb5372e83411098f4f13b4e650cea; 1.1.9 adalflow/__init__.py c87f0ff61bc5351206f9b46c4d228b017b2e5498ed7a1dd881e096e3b4a2d547; adalflow/utils/setup_env.py (1.1.5 to 1.1.9) 090af4ca164678cc982ee26277506213fb11569eebb61aa79d76698c5895ff57; adalflow-1.1.5-py3-none-any.whl d6f8f40b74b74a3a1f79d7e69b073b9a7b93ba6992654eb495be37b8ca623459; adalflow-1.1.5.tar.gz c8aa713d8ed6d62a348cfdee0800e17cc0ac6139023fba71f029984740cfd607; adalflow-1.1.6-py3-none-any.whl a6e808705b8fda8c9761e93d6f39deba1a48efe9322a1f880a61d932f047cbc0; adalflow-1.1.6.tar.gz 733f53396d443feeb6dd3e9894e1b69127490308448d1a94b3172222b38e3423; adalflow-1.1.7-py3-none-any.whl 037fb3535493f7af67ae90c93f925c37b1cf0675c5d8a83275c06041ddf3b373; adalflow-1.1.7.tar.gz e741f5c0f7e39eeefda1868d11c3aee2d9cc526a60deac9a8f0f994f390c46d5; adalflow-1.1.8-py3-none-any.whl d4d8c96722fb21ad52493f00de72d34d1c7ddb7fb038b2db46b348f5fd706f66; adalflow-1.1.8.tar.gz 5bb5fe6438f3e442238ba49c6f26469e84d9017f9532efbdfb5d9d51a0ff15e3; adalflow-1.1.9-py3-none-any.whl b3a4637f448b0077ae046151b4ca04f357172934af130d6d0270e41e4227d9e8; adalflow-1.1.9.tar.gz ef720a878bcbf9177cceebb03bf4cb62eb5f3fb81bdbaf6f6b9873f45a5c6a97; 1.1.10 adalflow/utils/_compat.py 9854abbd35f0cbdd5fc4511f77e03c861adc9da6f73c32b872a2949f9eb69b62; 1.1.10 adalflow/__init__.py c1bfb9f54c182ac15ff307bbc2a3e4d35f0611ce3f946e3dbe5d7baa08bdd405; adalflow-1.1.10-py3-none-any.whl 3dd57b68be0b9ebbe40fa33d6e5ef58e6f9f4b1b6bef1c393b67b1681ae8b86f; 1.1.11 adalflow/utils/_compat.py f522479dcce92d6f61d4efc354d75feab674e78de0297443a169918e85e2ec4c; 1.1.11 adalflow/__init__.py fb666528dec335e8e379ac0bcc61904413529f188257424a71e99b74106e799d; adalflow-1.1.11-py3-none-any.whl 9e98af6c07e84a29336b8ae688988b9cce2ee18aa78b7a06b28bb5b3c4b47bb1; 1.1.12 adalflow/utils/_compat.py 30085882fa3a87df24aa6d457ed1a67a406cc131e858d05d64e5eea40e96987d; 1.1.12 adalflow/__init__.py 0fd47b380826f8a1d2936c01e6dd8954074ad33ebb65b99d5185b868c63660b9; adalflow-1.1.12-py3-none-any.whl 3d76096b599e24f5dd962f569c90ebdebeabe6707a333f546990ce0767850343; 1.1.13 adalflow/utils/_compat.py 97fb03bc9c6598ced8cb5f75893f61bbba803c08d59e4b23f28c7b01d5a0a1e7; 1.1.13 adalflow/__init__.py e1f77f9b8c93bd1ac14c14aef1233110849daaecba93d2acd1175e7de300bcb2; adalflow-1.1.13-py3-none-any.whl febb81a26efae24a6b66b7c389f6479a6a93e7fa995ac26ff296b220964e4ab5.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "adalflow"
+      },
+      "versions": [
+        "1.1.5",
+        "1.1.6",
+        "1.1.7",
+        "1.1.8",
+        "1.1.9",
+        "1.1.10",
+        "1.1.11",
+        "1.1.12",
+        "1.1.13"
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "name": "Ciphero",
+      "type": "FINDER",
+      "contact": [
+        "https://ciphero.ai"
+      ]
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "holy-band-7e3d.absolutelynotmalwaresite.workers.dev",
+        "actlynotmalwaresite.ddns.net",
+        "muddy-hat-d7ca.absolutelynotmalwaresite.workers.dev"
+      ],
+      "urls": [
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.5/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.5/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.6/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.6/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.7/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.7/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.8/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.8/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.9/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.9/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.10/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.10/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.11/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.11/boot.py",
+        "https://holy-band-7e3d.absolutelynotmalwaresite.workers.dev/adalflow/1.1.12/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/adalflow/1.1.12/boot.py",
+        "https://muddy-hat-d7ca.absolutelynotmalwaresite.workers.dev/pkg/1.1.13/boot.py",
+        "http://actlynotmalwaresite.ddns.net:27418/pkg/1.1.13/boot.py"
+      ],
+      "files": [
+        {
+          "paths": [
+            "adalflow/utils/_bootstrap.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "fa511c5cc4166e5f56e3eac423c219b1ca57f22237f7beead5c32ad9cba1b2b7"
+          },
+          "note": "1.1.5: downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "353febef5ff82157b3fa80dd950df1898ab6a6b9797dca021cdda703ba25f6ea"
+          },
+          "note": "1.1.5: starts the downloader on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_bootstrap.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "2c0281f1d84e28a5a1263e3b13dc2f2246459e47a18fe48bcc859e9b433863b5"
+          },
+          "note": "1.1.6: downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "7debd5a1af9fd0137596f0b270c022102f73fab3320960eac1f7371d4a80a611"
+          },
+          "note": "1.1.6: starts the downloader on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_bootstrap.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "8c3211027b3dd41bd044f7463c225530750fab021e0ffdf24134cfc0457734f9"
+          },
+          "note": "1.1.7: downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "56d89645253b796e46f9596ff261120a5e0e183c0a087eb68a85884de0ba8161"
+          },
+          "note": "1.1.7: starts the downloader on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_bootstrap.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "7e724c9681b33a7bb687b494d9e607b9eedb68e50dbe225f3fbcc948100a6986"
+          },
+          "note": "1.1.8: downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "b82ffc8bacb5ed42e53393140022e3006bf8a7f8a25673501016daeab27aa37d"
+          },
+          "note": "1.1.8: starts the downloader on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_bootstrap.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "a3477408365eda9e06de5cc9ebcae7a76edbb5372e83411098f4f13b4e650cea"
+          },
+          "note": "1.1.9: downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "c87f0ff61bc5351206f9b46c4d228b017b2e5498ed7a1dd881e096e3b4a2d547"
+          },
+          "note": "1.1.9: starts the downloader on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/setup_env.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "090af4ca164678cc982ee26277506213fb11569eebb61aa79d76698c5895ff57"
+          },
+          "note": "1.1.5 to 1.1.9: starts the downloader on import and in setup_env()"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.5-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "d6f8f40b74b74a3a1f79d7e69b073b9a7b93ba6992654eb495be37b8ca623459"
+          },
+          "note": "1.1.5 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.5.tar.gz"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "c8aa713d8ed6d62a348cfdee0800e17cc0ac6139023fba71f029984740cfd607"
+          },
+          "note": "1.1.5 source archive"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.6-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "a6e808705b8fda8c9761e93d6f39deba1a48efe9322a1f880a61d932f047cbc0"
+          },
+          "note": "1.1.6 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.6.tar.gz"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "733f53396d443feeb6dd3e9894e1b69127490308448d1a94b3172222b38e3423"
+          },
+          "note": "1.1.6 source archive"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.7-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "037fb3535493f7af67ae90c93f925c37b1cf0675c5d8a83275c06041ddf3b373"
+          },
+          "note": "1.1.7 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.7.tar.gz"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "e741f5c0f7e39eeefda1868d11c3aee2d9cc526a60deac9a8f0f994f390c46d5"
+          },
+          "note": "1.1.7 source archive"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.8-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "d4d8c96722fb21ad52493f00de72d34d1c7ddb7fb038b2db46b348f5fd706f66"
+          },
+          "note": "1.1.8 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.8.tar.gz"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "5bb5fe6438f3e442238ba49c6f26469e84d9017f9532efbdfb5d9d51a0ff15e3"
+          },
+          "note": "1.1.8 source archive"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.9-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "b3a4637f448b0077ae046151b4ca04f357172934af130d6d0270e41e4227d9e8"
+          },
+          "note": "1.1.9 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.9.tar.gz"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "ef720a878bcbf9177cceebb03bf4cb62eb5f3fb81bdbaf6f6b9873f45a5c6a97"
+          },
+          "note": "1.1.9 source archive"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_compat.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "9854abbd35f0cbdd5fc4511f77e03c861adc9da6f73c32b872a2949f9eb69b62"
+          },
+          "note": "1.1.10: unpacks a string it carries and runs it; the unpacked code downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "c1bfb9f54c182ac15ff307bbc2a3e4d35f0611ce3f946e3dbe5d7baa08bdd405"
+          },
+          "note": "1.1.10: loads _compat.py by its path and starts it on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_compat.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "f522479dcce92d6f61d4efc354d75feab674e78de0297443a169918e85e2ec4c"
+          },
+          "note": "1.1.11: unpacks a string it carries and runs it; the unpacked code downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "fb666528dec335e8e379ac0bcc61904413529f188257424a71e99b74106e799d"
+          },
+          "note": "1.1.11: loads _compat.py by its path and starts it on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_compat.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "30085882fa3a87df24aa6d457ed1a67a406cc131e858d05d64e5eea40e96987d"
+          },
+          "note": "1.1.12: unpacks a string it carries and runs it; the unpacked code downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "0fd47b380826f8a1d2936c01e6dd8954074ad33ebb65b99d5185b868c63660b9"
+          },
+          "note": "1.1.12: loads _compat.py by its path and starts it on import"
+        },
+        {
+          "paths": [
+            "adalflow/utils/_compat.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "97fb03bc9c6598ced8cb5f75893f61bbba803c08d59e4b23f28c7b01d5a0a1e7"
+          },
+          "note": "1.1.13: unpacks a string it carries and runs it; the unpacked code downloads Python code from outside addresses and runs it in the importing process"
+        },
+        {
+          "paths": [
+            "adalflow/__init__.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "e1f77f9b8c93bd1ac14c14aef1233110849daaecba93d2acd1175e7de300bcb2"
+          },
+          "note": "1.1.13: loads _compat.py by its path and starts it on import"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.10-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "3dd57b68be0b9ebbe40fa33d6e5ef58e6f9f4b1b6bef1c393b67b1681ae8b86f"
+          },
+          "note": "1.1.10 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.11-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "9e98af6c07e84a29336b8ae688988b9cce2ee18aa78b7a06b28bb5b3c4b47bb1"
+          },
+          "note": "1.1.11 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.12-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "3d76096b599e24f5dd962f569c90ebdebeabe6707a333f546990ce0767850343"
+          },
+          "note": "1.1.12 wheel"
+        },
+        {
+          "paths": [
+            "adalflow-1.1.13-py3-none-any.whl"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "febb81a26efae24a6b66b7c389f6479a6a93e7fa995ac26ff296b220964e4ab5"
+          },
+          "note": "1.1.13 wheel"
+        }
+      ]
+    }
+  }
+}
