@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22183",
+  "published": "2026-12-21T14:40:03Z",
+  "modified": "2026-12-21T17:40:37.620723705Z",
+  "summary": "Malicious code in deploykite (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (d58d03bbb8f22a70bf1c2ef53562cd4e88e72f6c85f0c0a9efb441f73f94ec56)\nThe wheel installs deploykite.pth into site-packages containing `import _ci_0f7b99a1`, which runs at every Python interpreter start after install. The imported module _ci_0f7b99a1.py unconditionally calls `_fire()`, which collects host identifiers (hostname, USER/USERNAME, platform, machine, Python version, current working directory, home directory), base64-encodes them and sends them as a query parameter to a hardcoded endpoint (https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p). If the server response begins with 'CMD:', the returned string is executed via `subprocess.run(..., shell=True)` and stdout/stderr are returned to the server — a full remote-command backdoor with no authentication, where the remote operator controls what runs on the host. Before beaconing, `_in_sandbox()` gates execution by checking CI/analysis environment variables (CI, GITHUB_ACTIONS, XYGENI_SCAN, CODEX_SANDBOX), container and hypervisor indicators (/proc cgroup/cpuinfo flags, DMI vendor strings, VM MAC prefixes), and sandbox-like hostnames/home directories, suppressing itself when detected to remain dormant under analysis. The same payload also fires from setup.py during an sdist build. The package advertises itself as 'CI/CD pipeline helpers', unrelated to this behavior. The.pth hook runs on default wheel installs across all listed platforms, so the backdoor and exfiltration auto-execute on any Python start without user invocation.\n\n## Source: kam193 (8d74a46d0414f796414251def42718e128ebe72ace6f60beebdaaeb306669d45)\nDuring installation, and later on every Python startup via PTH file, package fingerprints the environment and, in non-sandbox environments, contacts the C2 server to execute remote code.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-deploykite\n\n\nReasons (based on the campaign):\n\n\n - abuses-pth\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n\n\n - Downloads and executes a remote malicious script.\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n",
+  "affected": [
+    {
+      "package": {
+        "name": "deploykite",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0",
+        "0.1.2",
+        "0.1.3",
+        "0.1.1",
+        "0.1.5"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "deploykite-0.1.0-py3-none-any.whl"
+              ],
+              "path": "_ci_0f7b99a1.py",
+              "sha256": "c727ec4b43924849c1f04ce0d999e496f4037b4737076c15497f505a31659ca4",
+              "tlsh": "43c195a4ed212d73d39ba25c0496d05077297d13e685a138bddc83a57fed432c1f46e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "deploykite-0.1.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "8420770bbe5184897d59eff3a4c5e8bb60e077d194f5247f5c5c364a94847d6b",
+                "md5": "aeb96f14ca6c85ef61bbaeeba01300d7",
+                "sha256": "2dd7a11c3e22009763ba9320098573e149b35f6672b939e590ed1d112a6d9b5a"
+              }
+            },
+            {
+              "filename": "deploykite-0.1.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "fe19e6a087f4e93abea3b4329a42e1669529dec0b2b807a9a39319ad10dc4ca8",
+                "md5": "00492308ad0bcf88bc58aa30c5e59445",
+                "sha256": "c135294992b70cdaba48d4d41f697472e501155933782115beaa3ff7d2679477"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/deploykite"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "van-audience-experienced-laundry.trycloudflare.com",
+        "api.alvari.xyz"
+      ],
+      "urls": [
+        "https://van-audience-experienced-laundry.trycloudflare.com/p",
+        "https://api.alvari.xyz:8443/p"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023810",
+        "import_time": "2026-12-21T15:11:01.755847846Z",
+        "modified_time": "2026-12-21T14:40:03Z",
+        "sha256": "d58d03bbb8f22a70bf1c2ef53562cd4e88e72f6c85f0c0a9efb441f73f94ec56",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023823",
+        "import_time": "2026-12-21T16:12:38.709203895Z",
+        "modified_time": "2026-12-21T15:56:45Z",
+        "sha256": "33ccb511245e1b0889a99c8b2a94d8bf4604e6ba8de32216f3249e503d68e007",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.2"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023816",
+        "import_time": "2026-12-21T16:12:38.109672025Z",
+        "modified_time": "2026-12-21T15:55:47Z",
+        "sha256": "627141a748487f196a32b7ee402f428ae85005e5cea4cccabe4c95e0568da9cd",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023820",
+        "import_time": "2026-12-21T16:12:38.445310306Z",
+        "modified_time": "2026-12-21T15:56:25Z",
+        "sha256": "d97728bf336342adfe8ce55325c3a81b8fa85a10a7e39da7c88597066b03a563",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023814",
+        "import_time": "2026-12-21T16:12:37.928807317Z",
+        "modified_time": "2026-12-21T15:55:22Z",
+        "sha256": "f5383d13da73ecee42ee168813f28aad9b9d437c2f9f519a25eadeb55d0a264f",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.5"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-deploykite/deploykite",
+        "import_time": "2026-12-21T17:10:03.058914178Z",
+        "modified_time": "2026-12-21T17:03:11.896440Z",
+        "sha256": "8d74a46d0414f796414251def42718e128ebe72ace6f60beebdaaeb306669d45",
+        "source": "kam193",
+        "versions": [
+          "0.1.0",
+          "0.1.1",
+          "0.1.2",
+          "0.1.3",
+          "0.1.5"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-deploykite/deploykite",
+        "import_time": "2026-12-21T17:38:18.709446013Z",
+        "modified_time": "2026-12-21T17:03:11.896440Z",
+        "sha256": "13fc492f19d20236a400915ffd8b060348de4d2590e2bbca3e7e66afddb748a9",
+        "source": "kam193",
+        "versions": [
+          "0.1.0",
+          "0.1.1",
+          "0.1.2",
+          "0.1.3",
+          "0.1.5"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "ANALYST"
+    }
+  ]
+}

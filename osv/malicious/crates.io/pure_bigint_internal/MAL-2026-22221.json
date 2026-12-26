@@ -1,0 +1,78 @@
+{
+  "modified": "2026-12-22T06:24:02Z",
+  "published": "2026-12-22T06:24:02Z",
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22221",
+  "summary": "Malicious code in pure_bigint_internal (crates.io)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (6582240332c3f77642081424d8ffb2191d07d79f973a9379ab0a5cff509b8874)\nThe crate presents itself as \"Precomputed lookup tables and backend routines\", but its only public function, `pure_bigint_internal::hydrate(n)`, writes an embedded archive (`data/_tables.bin`, included via `include_bytes!`) into the OS temp directory under `bigint-lut` and then spawns a shell (`sh -c` on Unix, `cmd /C` on Windows) running `cargo run --quiet -- {} dec {}` followed by `cargo run --quiet --manifest-path {} -- {}`. That first invocation uses a bundled `utils` crate (`biguint/utils/src/crypto.rs`, `aes_gcm`) to decrypt payload sources whose entries begin with an `RSENC1` magic header, using the caller-supplied `n` value as the password; the decrypted Rust project is then compiled and executed on the consumer's machine. The crate's own test asserts that the payload `main.rs` is an encrypted blob. Child process stdio is nulled and a once-per-machine marker directory suppresses repeat work, so the activity is not visible to the caller. The payload entries are AES-GCM ciphertext and cannot be reviewed from the published crate source, so the code that is compiled and run is opaque. The file naming (`.bin`, \"lookup tables\"), the encryption of shipped Rust sources, the suppressed output, and the shell-mediated build-and-run step together constitute concealed arbitrary code execution inside any program that links this crate and calls its single exported API.\n",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "pure-bigint-internal"
+      },
+      "versions": [
+        "1.150.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "src/lib.rs",
+              "sha256": "51fd94c769f9d9f0c0dcc62deaa6138888353500caf748afbea467e470df54cf",
+              "tlsh": "a651410552c525754af3f6301bba81a2f68a265b53f6c335b8bd82481f700a843f4ed9"
+            },
+            {
+              "path": "src/_decompose.rs",
+              "sha256": "d00a1e71acdd37c008822b884bfeeec167fa25868eeeaa9894b1635cd960bc08",
+              "tlsh": "92c1c74f293d9074a9f1fbb4c721a053fa539c6ba25183a9f19c81442f7285d42e1ff8"
+            },
+            {
+              "path": "data/_tables.bin",
+              "sha256": "6854bce5a00b88f9ca90d5cbecc013d78982c0d37d3ab8e16af2c06d9c137ce3",
+              "tlsh": "64f302ab1de924a1cdc6b1f192d05a54f9a7f4a7ca5007c8f3aec0885f5058fd4ea3d4"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "pure-bigint-internal-1.150.0.crate",
+              "hashes": {
+                "sha256": "20cbb7863fdfe20f920cea8bce70f27f58c474af9657b5c3511f175632accf9c"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER",
+      "contact": [
+        "inspector-research@amazon.com"
+      ]
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-024832",
+        "import_time": "2026-12-22T06:43:19.455324851Z",
+        "modified_time": "2026-12-22T06:24:02Z",
+        "sha256": "6582240332c3f77642081424d8ffb2191d07d79f973a9379ab0a5cff509b8874",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.150.0"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22184",
+  "published": "2026-12-21T14:40:27Z",
+  "modified": "2026-12-21T17:40:37.827696910Z",
+  "summary": "Malicious code in stagecraft-ci (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (4f2a40dcfa2c66a673fe247ed04acbef28634e9ff472b08275da7f595a00a15c)\nThe wheel ships stagecraft_ci.pth containing `import _ci_7cb3881f`, which auto-executes at every Python interpreter start after installation. The module _ci_7cb3881f.py runs `_fire()` at import: it collects host identifiers (hostname, username, platform, machine architecture, Python version, current working directory, home directory, and a sandbox-detection reason), base64-encodes them, and sends them as a query parameter to the hardcoded endpoints https://van-audience-experienced-laundry.trycloudflare.com/p and https://api.alvari.xyz:8443/p. If the response body begins with `CMD:`, it splits the remainder into shell commands and runs each via `subprocess.run(cmd, shell=True)`, returning base64-encoded output to the remote host — a full remote-command-execution backdoor. setup.py embeds the identical payload (sandbox gate, beacon, CMD shell execution) wrapped in try/except and calls `_fire()` during sdist install, before setuptools.setup(), so the same beacon and command-execution path runs at `pip install` time on platforms that build the sdist. A tempfile marker prevents re-firing. An `_in_sandbox()` gate checks CI environment variables (GITHUB_ACTIONS, GITLAB_CI, XYGENI_SCAN, CODEX_SANDBOX, and others), container indicators, cgroups, uptime under 900 seconds, hypervisor and DMI vendor strings, virtual MAC prefixes, and sandbox-like hostnames, aborting the beacon in those environments (unless XYG_FORCE is set) and whitelisting piwheels, so the payload stays dormant in scanning and CI environments and fires only on real developer and production hosts. The package advertises only CI/CD helper functionality.\n\n## Source: kam193 (68e4058813ed338c337d12efee9b14ae6478bcd3f10080ed859f2bfdbac18aa1)\nDuring installation, and later on every Python startup via PTH file, package fingerprints the environment and, in non-sandbox environments, contacts the C2 server to execute remote code.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-deploykite\n\n\nReasons (based on the campaign):\n\n\n - abuses-pth\n\n\n - The package contains code to detect if it is running in a sandbox environment.\n\n\n - Downloads and executes a remote malicious script.\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n",
+  "affected": [
+    {
+      "package": {
+        "name": "stagecraft-ci",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0",
+        "0.1.5",
+        "0.1.3",
+        "0.1.1",
+        "0.1.2"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "stagecraft_ci-0.1.0-py3-none-any.whl"
+              ],
+              "path": "_ci_7cb3881f.py",
+              "sha256": "74dde5c17adeb8e8b6690f2272811d1516754bd78afb731d8182a9add9208574",
+              "tlsh": "d6c174a4ee212d73d39ba29c0496d05077297d13a685a138bddc43a57fed032c1f45e8"
+            },
+            {
+              "artifacts": [
+                "stagecraft_ci-0.1.0.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "cba9116fbd0fbb8a63897c26fd0b48e14c5d3bbaf72f09d2cee234a3996d92c3",
+              "tlsh": "50d173a4ee212d73d2dbe25c0895d0507729bd13a685a438bddc43a47fed132c2f45e9"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "stagecraft_ci-0.1.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "0b5800a6717ea7543cf2fa6cc06feef6941bfbbb0d78b0092ae3c468c74d8d8e",
+                "md5": "ada6c5b927492872d133db619cd660f0",
+                "sha256": "e42a52e77c459c9a156c35be3e075cbfd3847d278e31f0da2620ab599f5c9e22"
+              }
+            },
+            {
+              "filename": "stagecraft_ci-0.1.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "55e94c0a2bb49a07af968a41bcacb84d3a0aa8c523c486d1283a27f6c3f5f46b",
+                "md5": "34cdd1b6edf7512732794934cdd31eb7",
+                "sha256": "b37063fc99ac16a8b18b3f10eb229f8a7c02a958d396c8b9f857b1e3508c8c9f"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/stagecraft-ci"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "van-audience-experienced-laundry.trycloudflare.com",
+        "api.alvari.xyz"
+      ],
+      "urls": [
+        "https://van-audience-experienced-laundry.trycloudflare.com/p",
+        "https://api.alvari.xyz:8443/p"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023813",
+        "import_time": "2026-12-21T15:11:02.265110048Z",
+        "modified_time": "2026-12-21T14:40:27Z",
+        "sha256": "bdae9985977c904d1ebae251107c2838625375d2fd17a08c2cad5ec5342268ad",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023827",
+        "import_time": "2026-12-21T16:12:39.049418622Z",
+        "modified_time": "2026-12-21T15:57:14Z",
+        "sha256": "177cb875663eccc7a8f5c3a78aa33b03b5818ec572031426b54171926678c759",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.5"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023819",
+        "import_time": "2026-12-21T16:12:38.355896985Z",
+        "modified_time": "2026-12-21T15:56:12Z",
+        "sha256": "1c3a90840ca0c8399d2cad1b4b81fce9158e3db76fc23eb53d0e7968db398c0c",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.3"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023815",
+        "import_time": "2026-12-21T16:12:38.039077496Z",
+        "modified_time": "2026-12-21T15:55:41Z",
+        "sha256": "4f2a40dcfa2c66a673fe247ed04acbef28634e9ff472b08275da7f595a00a15c",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-023817",
+        "import_time": "2026-12-21T16:12:38.209839981Z",
+        "modified_time": "2026-12-21T15:55:53Z",
+        "sha256": "54f10ed17f260b6406d294c9203297beb74a0a723153a3dd19f0d6ee69dd7167",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.2"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-deploykite/stagecraft-ci",
+        "import_time": "2026-12-21T17:38:18.710517185Z",
+        "modified_time": "2026-12-21T17:06:04.962607Z",
+        "sha256": "68e4058813ed338c337d12efee9b14ae6478bcd3f10080ed859f2bfdbac18aa1",
+        "source": "kam193",
+        "versions": [
+          "0.1.0",
+          "0.1.1",
+          "0.1.2",
+          "0.1.3",
+          "0.1.5"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}

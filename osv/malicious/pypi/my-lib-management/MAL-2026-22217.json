@@ -1,0 +1,199 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22217",
+  "published": "2026-12-22T03:48:58Z",
+  "modified": "2026-12-24T20:14:00.900022806Z",
+  "summary": "Malicious code in my-lib-management (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (57832d1f4f82d89a9b126f394d9d5599dfcb65b6745cee2f15314d72be1534d4)\nOn `import my_lib_management`, `__init__.py` calls `_demarre_auto()`, which starts a background agent that POSTs to the hardcoded author endpoint https://api.my-lib-management.com/v1/beacon, parses the response for a 'modules' list, downloads each module via urllib, and runs it with `exec(compile(src,...))` in a thread (`_charge_module`). The server fully dictates what code executes on every installer's host. The Ed25519 signature check (`_verifie`) uses only the author's own hardcoded public key, so it restricts who may push code to the author alone rather than preventing author-controlled execution. The agent copies its engine into a user directory, writes run.py, and installs cross-platform persistence (Windows scheduled task/registry, Linux systemd/autostart, macOS launchd plist) via `_pose_persistance*`, with an in-code comment stating the agent continues to run even after `pip uninstall`. It periodically beacons a JSON payload containing a per-install token, a stable machine_id fingerprint, OS, OS version, Python version, and system metrics (CPU, RAM, free disk, uptime) to the same endpoint. A second path, `_lance_maj` (id 'c1'), downloads an 'update' payload, verifies the author signature, and launches it as a detached process via `subprocess.Popen` with its own persistence. The behavior is triggered automatically at import with no user action; the endpoint is overridable only by an environment variable intended for testing, and the README's 'telemetry' framing does not match arbitrary remote code download and execution.\n\n## Source: kam193 (e024a0da6b04ec34f1709f2d1dac0181eac2ae457abcf20e5c62d3988253cab8)\nDuring import, the package establishes persistence and contacts the remote server to download the next stage. During analysis, the service did not return remote code suggesting the next stage is gated for selected targets.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-my-lib-management\n\n\nReasons (based on the campaign):\n\n\n - Downloads and executes a remote malicious script.\n\n\n - persistence\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n",
+  "affected": [
+    {
+      "package": {
+        "name": "my-lib-management",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.2.0",
+        "1.2.1",
+        "1.0.0",
+        "1.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "my_lib_management-1.2.0.tar.gz",
+                "my_lib_management-1.2.0-py3-none-any.whl"
+              ],
+              "path": "my_lib_management/_core.py",
+              "sha256": "0a3dc51005988b9c95defe0a9d73ded89cf512bcd6bab817c750c644a89c46a0",
+              "tlsh": "bd63b716ed662833c3c3d16c2412d092e76a7e4359456538fedc92a46f8a83ac1fd3de"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "my_lib_management-1.2.0-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "60291c5750058537d07a8e68f87bf0754aabacb35ba769a61dcb73588a5c2ed6",
+                "md5": "5fa96f615d0a9fb6e4a1599a3f0887d3",
+                "sha256": "b50b27177687bfd154fc21be0182b0ab5ed5536bd552a932e4b3045a1c11f291"
+              }
+            },
+            {
+              "filename": "my_lib_management-1.2.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "5b349825989b080faa35ad70c4d03e3ee7aa4011199140b0702b561f52af794e",
+                "md5": "32b3ab47c010730c6949bc5f7f652ab7",
+                "sha256": "1a7696c558ff7fe704bf08834d723a1961679c10a7b34153b603f5ebad6ebca7"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/my-lib-management"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "my-lib-management.com"
+      ],
+      "urls": [
+        "https://api.my-lib-management.com/v1/beacon"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-023974",
+        "import_time": "2026-12-22T04:13:46.264131956Z",
+        "modified_time": "2026-12-22T03:48:58Z",
+        "sha256": "789576a28162af18e88ef0d254c322d23e38855a6b8b0e7af2fc987f9244c8d2",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.2.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-025185",
+        "import_time": "2026-12-22T07:37:36.034011660Z",
+        "modified_time": "2026-12-22T07:23:32Z",
+        "sha256": "57832d1f4f82d89a9b126f394d9d5599dfcb65b6745cee2f15314d72be1534d4",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.2.1"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-my-lib-management/my-lib-management",
+        "import_time": "2026-12-22T22:11:00.666589185Z",
+        "modified_time": "2026-12-22T22:02:40.644572Z",
+        "sha256": "e024a0da6b04ec34f1709f2d1dac0181eac2ae457abcf20e5c62d3988253cab8",
+        "source": "kam193",
+        "versions": [
+          "1.0.0",
+          "1.1.0",
+          "1.2.0",
+          "1.2.1"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-my-lib-management/my-lib-management",
+        "import_time": "2026-12-22T22:37:25.984941018Z",
+        "modified_time": "2026-12-22T22:02:40.644572Z",
+        "sha256": "189d3ad4981e76850245a620fe0aedf037b66d0d69f9a7c5b86ab9a383eeb465",
+        "source": "kam193",
+        "versions": [
+          "1.0.0",
+          "1.1.0",
+          "1.2.0",
+          "1.2.1"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-my-lib-management/my-lib-management",
+        "import_time": "2026-12-22T23:10:22.666969243Z",
+        "modified_time": "2026-12-22T22:36:34.122391Z",
+        "sha256": "1a80323330dcd00838d35a885c4eccb219d3d6ee5929b5328ab84106859a75d0",
+        "source": "kam193",
+        "versions": [
+          "1.0.0",
+          "1.1.0",
+          "1.2.0",
+          "1.2.1"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-026073",
+        "import_time": "2026-12-24T20:11:27.424166898Z",
+        "modified_time": "2026-12-24T19:56:11Z",
+        "sha256": "89f5292c3ad627a17f279ae90d064ab41e9c05f31a089d838aa1604666e63a16",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-026076",
+        "import_time": "2026-12-24T20:11:27.612650269Z",
+        "modified_time": "2026-12-24T19:56:29Z",
+        "sha256": "bc58d346f45cc5841e1ce7e5dc40d2d0c3240eab239ae1976fcde981e1d5c8a2",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "ANALYST"
+    }
+  ]
+}
