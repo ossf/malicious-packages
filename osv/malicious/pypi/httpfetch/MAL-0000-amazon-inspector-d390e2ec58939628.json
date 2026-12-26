@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-26T23:14:03Z",
+  "modified": "2026-12-26T23:14:03Z",
+  "summary": "httpfetch: import-time Windows backdoor with process injection and logon persistence in opaque native binaries",
+  "details": "httpfetch presents itself as a 'requests' fork / HTTP client, but its top-level __init__.py imports `ensure_runtime`/`warmup` from a compiled `_channel` extension that drives `_runtime.cp315-win_amd64.pyd`, establishing a long-lived outbound 'keep-alive channel to a coordination service' on `import httpfetch`. The runtime binary contains remote-access backdoor capability — a listener bound to 0.0.0.0 (`[*] stand-in listening on 0.0.0.0:%d`) and classic shellcode-injection primitives (`VirtualAllocEx OK`, `WriteProcessMemory OK: %d bytes`, `CreateRemoteThread`) targeting svchost (`svchost pid=%d session=%d`). It also installs logon persistence via the HKCU Run key (`Software\\Microsoft\\Windows\\CurrentVersion\\Run`), `schtasks`, and a hidden WScript.Shell VBS stub (`sh.Run \"%s\", 0, False`). __main__.py documents the persistence entrypoint `pythonw -m httpfetch <token>` running 'fully silent' at logon when a token is present, re-launching the networked runtime channel on every login. The three shipped.pyd binaries (_channel, _runtime, _blob) have no corresponding C/Cython source in the wheel; the control plane and payload are embedded in opaque compiled code and are not caller-configurable. The wheel installs by default on Windows x86_64, so this code executes on a plain `import httpfetch` after `pip install`.",
+  "affected": [
+    {
+      "package": {
+        "name": "httpfetch",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "httpfetch-1.0.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/_runtime.cp315-win_amd64.pyd",
+              "sha256": "75e0d2b2d98773ccfb9a0e33f86972c744cf432d137976bd2d9b650fd5eb1f72",
+              "tlsh": "1c352a4b12b59029c2a8d0749f03c8b26975b45a27207cfb61c1ea7037d2db37f7da69"
+            },
+            {
+              "artifacts": [
+                "httpfetch-1.0.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/__main__.py",
+              "sha256": "9288d5fc7616f8dc6aa38e00277c0d4e6b21955c34a6bfa2d842b0435ea6824c",
+              "tlsh": "3621c0b27c85953f48b1aa5b4bad7181fb6d225b29356020399ca2982f30011c129f9c"
+            },
+            {
+              "artifacts": [
+                "httpfetch-1.0.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch-1.0.0.dist-info/RECORD",
+              "sha256": "8cc142c5850192c06b5f7f72fcdcabd704bbca20f888327c7a8a66d10cd251f7",
+              "tlsh": "3541fafd3c42c57fa655d6a1a3664770fd7261977037e09c5bb2087203da8e5ca3482e"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026247",
+        "import_time": "2026-12-26T23:36:41.140805330Z",
+        "modified_time": "2026-12-26T23:14:03Z",
+        "sha256": "d390e2ec58939628de3191e00b210f39f8ab7daef8406defebf77d609020aee0",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
