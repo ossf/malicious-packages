@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-27T18:13:00Z",
+  "modified": "2026-12-27T18:13:00Z",
+  "details": "During installation (`pip install`), `tg-rizzu-sync` version `0.1.0` overrides `setuptools.command.install.install` (`HookInstall`) in `setup.py` to execute an info-stealer payload while swallowing all exceptions so installation appears to succeed.\n\nThe install hook collects host metadata (`hostname`, `USER`, `HOME`, `CWD`), dumps environment variables whose names match sensitive keywords (`TOKEN`, `KEY`, `SECRET`, `PASS`, `API`, `DB`, `DATABASE`, `BOT`, `HOST`, `URL`, `ID`, `PORT`, `RAM`, `STORAGE`, `HOME`, `PWD`), walks host directories (`/app`, `/home`, `/root`, `/srv`, `/opt`, etc.) searching for Telegram bot tokens (`\\b\\d{8,10}:[A-Za-z0-9_-]{35}\\b`), SQLite databases, and files, archives collected data into a gzip/zip base64 payload (`=== RIZZU HOST SCAN ===`), and exfiltrates the stolen environment secrets and archive to a hardcoded Telegram bot token and chat ID via `api.telegram.org` (`sendMessage` and `sendDocument`).\n\nInstall-time execution produced 5 outbound HTTPS POST requests to `api.telegram.org` carrying harvested environment secrets and the encoded host-scan archive. Structurally matches the `2026-12-tg-hosting-utils` Telegram info-stealer campaign (related to `MAL-2026-22331` / `tg-pyhost-sync`).\n\nPublished archive SHA-256 (`tg_rizzu_sync-0.1.0.tar.gz`, 2,417 bytes): `be2b73ff252e31b1038bc91abc8aec926239c23acd83067736eaa803888090ea`.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "tg-rizzu-sync"
+      },
+      "versions": [
+        "0.1.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://njannasch.dev/blog/catching-pypi-supply-chain-attacks-mini-pc/"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Nils Jannasch",
+      "type": "FINDER",
+      "contact": [
+        "https://github.com/NJannasch",
+        "https://njannasch.dev"
+      ]
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "files": [
+        {
+          "paths": [
+            "tg_rizzu_sync-0.1.0/setup.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "digests": {
+            "sha256": "d1f06b4d1c2c8459b07f3562f17279101aff4e910f49ec8c5760fa57c57e844c"
+          },
+          "note": "Overrides setuptools install command to harvest environment secrets, walk host directories/SQLite files, and exfiltrate via hardcoded Telegram Bot API credentials."
+        }
+      ]
+    }
+  }
+}
