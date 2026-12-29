@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-29T21:54:17Z",
+  "modified": "2026-12-29T21:54:17Z",
+  "summary": "requests fork ships a compiled loader that decrypts and executes an opaque bundled payload and opens a persistent network channel",
+  "details": "httpfetch 1.1.0 presents itself in its README as a drop-in fork of the `requests` HTTP library with asyncio support, but the Windows wheel additionally ships two undocumented artifacts: a native extension httpfetch/_boot.cp315-win_amd64.pyd (unsigned PE, compiled machine code with no readable Python source strings) and httpfetch/_cache.bin, a ~360KB high-entropy blob that is neither plain marshal nor any readable format. The native module imports PyMarshal_ReadObjectFromString, PyImport_ExecCodeModule and PyEval_EvalCodeEx, i.e. it reconstructs marshalled Python code objects from the encrypted blob and executes them as modules; frozen-module names embedded in the binary (u_boot.py, w.w\\u.py) confirm bundled code objects rather than a native HTTP accelerator. The public API in __init__.py exposes warmup() and ensure_runtime(), documented only as pre-establishing a persistent \"keep-alive channel\", which deferred-import into the native module and start that decrypted-bytecode runtime; the same path is reachable through `python -m httpfetch` (_boot.main). The executed code is therefore opaque: its network destination, authentication and behavior are not expressed anywhere in the shipped Python source, and the README documents neither the native runtime nor the persistent channel. An HTTP client library has no functional need to decrypt and execute an embedded bytecode bundle or to maintain an undisclosed persistent outbound channel; the combination of a lookalike-of-requests surface, a concealed compiled loader, an encrypted code payload and an undisclosed long-lived channel is the structure of a remote-control runtime hidden behind a utility cover story. The loader fires on the package's own exported functions and module entry point rather than at install or import, so a consumer that only uses the requests-compatible API may not reach it.",
+  "affected": [
+    {
+      "package": {
+        "name": "httpfetch",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "httpfetch-1.1.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/_boot.cp315-win_amd64.pyd",
+              "sha256": "7a5462e78d57b110b405117d18649163d55957096a5a6f280c7baa42c6df239b",
+              "tlsh": "dc053c0f12f5d025d668d0349f03c9b269b5b46a2b106dfb1182da703b979b36f3da78"
+            },
+            {
+              "artifacts": [
+                "httpfetch-1.1.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/__init__.py",
+              "sha256": "bd96415b5113de14f6bc3d752f8b15210e8bda9249819455839089ff9aad73ae",
+              "tlsh": "ecd1317b5c4ae93381b092cd0877d160f735830b3b12086bbafca32c5f715a58756a6d"
+            },
+            {
+              "artifacts": [
+                "httpfetch-1.1.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/_cache.bin",
+              "sha256": "5c6a30142f106edbc88fdceafc77a4e1aed5980584bc547e6f5214ae24e3d6e6",
+              "tlsh": "65742389fdf6a6f23924870c4fcebac33c568f2b98ca5bddc527a18158824ef52c5451"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026336",
+        "import_time": "2026-12-29T22:09:33.041926442Z",
+        "modified_time": "2026-12-29T21:54:17Z",
+        "sha256": "22fa3f2408a2da1dbf16b87bfac427fe79a369b182cb5bea483f9ce5b2b3a2ae",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

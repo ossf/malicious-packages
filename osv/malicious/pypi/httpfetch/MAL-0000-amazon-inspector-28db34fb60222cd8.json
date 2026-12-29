@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-29T21:54:11Z",
+  "modified": "2026-12-29T21:54:11Z",
+  "summary": "requests fork ships an obfuscated encrypted payload executed by a bundled native loader",
+  "details": "httpfetch 2.1.0 is a fork of the 'requests' HTTP library that adds three components upstream does not contain: a compiled Windows extension httpfetch/_boot.cp315-win_amd64.pyd (860KB, unsigned PE), a key-material module httpfetch/_blob.py, and a ~28.6KB high-entropy opaque file httpfetch/_cache.bin. _blob.py reconstructs SALT, KEY and a large BLOB by b85-decoding and XOR-ing against a SHA256 keystream seeded with b'httpfetch-asset-v1', so the key material and payload are not readable statically. The bundled extension imports PyMarshal_ReadObjectFromString, PyImport_ExecCodeModule and PyEval_EvalCodeEx, the API set used to turn marshalled bytes into an executed Python module, which is consistent with decrypting the embedded blob and cache and running them as code. The loader is reachable from the package's public warmup() export (re-exported in __init__) and from 'python -m httpfetch' via __main__ -> _boot.main, and is presented in the package as 'asset data' and 'keep-alive channel warmup'. There is no hash or signature check on the decrypted bytes, and the author controls what the blob contains. Because the executed code is opaque machine-decoded content inside an unsigned native binary, any network destinations or host-data access performed after decryption are not visible in the shipped source. The combination of cover-story naming on a lookalike HTTP library, derived key material, an encrypted blob, and a native marshal/exec loader is not a legitimate packaging technique.",
+  "affected": [
+    {
+      "package": {
+        "name": "httpfetch",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "2.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "httpfetch-2.1.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/_blob.py",
+              "sha256": "92177529568d9768f16e62b126f554efed27e6fd02726024dee8e147fe44d002",
+              "tlsh": "db32bee0c8414ce418ba6d0c77b76e46d4a2672b6451e603b42287dcdfbe4c7a871a1f"
+            },
+            {
+              "artifacts": [
+                "httpfetch-2.1.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/_boot.cp315-win_amd64.pyd",
+              "sha256": "82133644d83d09072a435caa10588b118fc91c567861249cb3774ff242ecfbef",
+              "tlsh": "77154c1f12f5d025c268d0349f03c9b269b5b46a2b106deb51829a303bd7db36f7da78"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "httpfetch-2.1.0-cp315-cp315-win_amd64.whl",
+              "hashes": {
+                "blake2b_256": "7183e7d98924e816079896f662a51de9355c7e3e5596339f15a31ff957dc96c4",
+                "md5": "29b534193d1bdeaa44834ea8fbc3576b",
+                "sha256": "88a8875ff71578bd6b10df1dcb7346665db91a4361ad27b25028452dd2a82a3d"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026335",
+        "import_time": "2026-12-29T22:09:32.946427437Z",
+        "modified_time": "2026-12-29T21:54:11Z",
+        "sha256": "28db34fb60222cd8fd5cc41c6a0400f5fed712810bf29dcc352b38b089f08ba6",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
