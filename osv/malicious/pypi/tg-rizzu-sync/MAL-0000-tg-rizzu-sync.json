@@ -1,0 +1,49 @@
+{
+  "modified": "2026-12-29T00:00:00Z",
+  "published": "2026-12-29T00:00:00Z",
+  "schema_version": "1.7.4",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "tg-rizzu-sync"
+      },
+      "versions": [
+        "0.1.0"
+      ]
+    }
+  ],
+  "details": "The PyPI package `tg-rizzu-sync` is malicious. Its entire payload lives in `setup.py` and executes at install time via a custom `HookInstall` setuptools command class (CWE-506). A hardcoded Telegram bot token (`8862248331:AAGZxqOxXVolfsjskjP8Dk89lKaltIxLCwE`) and chat ID `8359688241` are embedded in the source, and the package metadata openly describes itself as \"Rizzu hosting data scan\".\n\nOn `pip install`, the hook performs a comprehensive host sweep and exfiltrates the results to the attacker's Telegram bot:\n\n1. Environment sweep: every environment variable whose name contains TOKEN, KEY, SECRET, PASS, API, DB, DATABASE, BOT, HOST, URL, ID, PORT, RAM, STORAGE, HOME or PWD, plus hostname, user, HOME, CWD.\n2. Filesystem walk over /app, /home, /root, /srv, /opt, /var/www, /tmp, /data, /workspace and the install CWD, collecting files with extensions .py, .env, .json, .txt, .db, .sqlite, .sqlite3, .cfg, .ini, .yaml, .yml, .log, .sh (each up to 20 MB), excluding venv/node_modules/.git and similar directories.\n3. Database theft: every collected .db/.sqlite/.sqlite3 file is opened with sqlite3; all tables are enumerated with row counts, and up to 300 rows per table are formatted and included in the exfiltrated report.\n4. Credential reuse: a dedicated regex `\\b\\d{8,10}:[A-Za-z0-9_-]{35}\\b` scans harvested file contents for further Telegram bot tokens, stealing other operators' C2 credentials as well.\n5. Exfiltration: the recon report is sent in 3500-character chunks via Telegram sendMessage; a ZIP archive of up to 1500 collected files is sent via sendDocument, with a gzip+base64 chunking fallback (chunks prefixed `P<n>/<m>:`, framed by START_RIZZU_ZIP / END_RIZZU_ZIP) if the document upload fails.\n\nVerification: executed in an install sandbox on 2026-12-27; outbound DNS/connection to api.telegram.org (149.154.166.110:443) and a read of /home/user/.config/gcloud/credentials.db were observed during install.\n\nCampaign context: bot ID 8862248331 and chat ID 8359688241 are shared with the Telegram-exfiltration campaign previously catalogued as winsteal216 / tg-hosting-utils (OSV MAL-2026-22207); the bot token was rotated between campaigns. tg-rizzu-sync extends that campaign from pure reconnaissance to full database and file theft.",
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://research.codelake.dev/advisories/clr-2026-3787-tg-rizzu-sync"
+    },
+    {
+      "type": "ADVISORY",
+      "url": "https://osv.dev/vulnerability/MAL-2026-22207"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "ips": [
+        "149.154.166.110"
+      ],
+      "domains": [
+        "api.telegram.org"
+      ],
+      "files": [
+        {
+          "paths": [
+            "setup.py"
+          ],
+          "source": "PACKAGE_ARCHIVE",
+          "note": "tg-rizzu-sync 0.1.0: entire payload. Custom HookInstall command run at pip install; hardcoded Telegram bot 8862248331:AAGZxqOxXVolfsjskjP8Dk89lKaltIxLCwE / chat 8359688241; sweeps env vars for secrets, walks /app /home /root /srv /var/www /opt /data for config/DB files, dumps every SQLite table (up to 300 rows each), harvests Telegram bot tokens via regex \\d{8,10}:[A-Za-z0-9_-]{35}, exfiltrates report + 1500-file ZIP via Telegram sendMessage/sendDocument (base64-chunk fallback).",
+          "digests": {
+            "sha256": "d1f06b4d1c2c8459b07f3562f17279101aff4e910f49ec8c5760fa57c57e844c"
+          }
+        }
+      ]
+    }
+  }
+}
