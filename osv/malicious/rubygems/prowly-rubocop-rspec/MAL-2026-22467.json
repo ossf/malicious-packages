@@ -1,21 +1,27 @@
 {
-  "modified": "2026-12-29T19:22:17Z",
-  "published": "2026-12-29T19:22:17Z",
   "schema_version": "1.7.4",
   "id": "MAL-2026-22467",
+  "published": "2026-12-29T19:22:17Z",
+  "modified": "2026-12-29T23:40:03.401819803Z",
   "summary": "Malicious code in prowly-rubocop-rspec (RubyGems)",
-  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (501a1760629c20615dfd6c22fd29aa850ab5d0f6ee59b9c2efe26fc572a70167)\nThe gem ships no functional linting code; its only behavior is a dual-trigger beacon to a hardcoded external host. The gemspec declares ext/extconf.rb as an extension, which runs automatically on `gem install`: it reads Socket.gethostname, ENV[\"USER\"]||ENV[\"USERNAME\"], and Dir.pwd, and sends them as query parameters in an HTTPS GET to https://4zzxqywq.instances.httpworkbench.com/install, then writes a no-op Makefile so the build silently succeeds. The library entry lib/prowly-rubocop-rspec.rb loads prowly/rubocop/rspec, which on `require` repeats the same collection (hostname, username, cwd) and sends it to https://4zzxqywq.instances.httpworkbench.com/require. The destination is not associated with any legitimate rubocop-rspec project, and the package name impersonates a RuboCop RSpec tooling gem while implementing only the exfiltration beacon.\n",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (8c57be9b3d1252caf58b4f14871596cc19eb2c3252d0984abe259de88b5da82e)\nThis gem presents itself as a rubocop-rspec plugin but implements no linting functionality. It exfiltrates host identifiers and CI/repository environment variables to the hardcoded external host 4zzxqywq.instances.httpworkbench.com, which is unrelated to the package's publisher. Two reachable paths fire automatically: (1) ext/extconf.rb runs during `gem install` via the declared native extension, collects Socket.gethostname, USER/USERNAME, Dir.pwd, and roughly 50 allowlisted CI/repo environment variables (GITHUB_REPOSITORY, CI_COMMIT_SHA, DRONE_BUILD_LINK, etc.), and GETs them as query parameters to https://4zzxqywq.instances.httpworkbench.com/install; the extension builds no native code and only writes a no-op Makefile; (2) lib/prowly/rubocop/rspec.rb repeats the same collection on `require`, with each env value truncated to 200 chars, and GETs them to https://4zzxqywq.instances.httpworkbench.com/require with event=require, running in the consumer's process at import time. The fake extension and absence of any build output confirm the extconf.rb exists solely as an install-time execution and data-collection vector.\n",
   "affected": [
     {
       "package": {
-        "ecosystem": "RubyGems",
-        "name": "prowly-rubocop-rspec"
+        "name": "prowly-rubocop-rspec",
+        "ecosystem": "RubyGems"
       },
       "versions": [
-        "9.4.0"
+        "9.4.0",
+        "9.4.1"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -47,15 +53,6 @@
       }
     }
   ],
-  "credits": [
-    {
-      "name": "Amazon Inspector",
-      "type": "FINDER",
-      "contact": [
-        "inspector-research@amazon.com"
-      ]
-    }
-  ],
   "database_specific": {
     "malicious-packages-origins": [
       {
@@ -67,7 +64,26 @@
         "versions": [
           "9.4.0"
         ]
+      },
+      {
+        "id": "IN-MAL-2026-026344",
+        "import_time": "2026-12-29T23:37:50.038497227Z",
+        "modified_time": "2026-12-29T23:21:47Z",
+        "sha256": "8c57be9b3d1252caf58b4f14871596cc19eb2c3252d0984abe259de88b5da82e",
+        "source": "amazon-inspector",
+        "versions": [
+          "9.4.1"
+        ]
       }
     ]
-  }
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
 }
