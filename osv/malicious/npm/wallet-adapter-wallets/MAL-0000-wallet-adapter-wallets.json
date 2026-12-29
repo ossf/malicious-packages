@@ -1,0 +1,68 @@
+{
+  "modified": "2026-12-01T02:00:00Z",
+  "published": "2026-12-01T02:00:00Z",
+  "schema_version": "1.7.4",
+  "details": "wallet-adapter-wallets takes a name one scope away from Solana's @solana/wallet-adapter-wallets, to which it is unrelated. Its README describes something else again: a package that \"downloads and launches ChromeDriver for test automation, verifying SHA-256 checksums before execution\". It is neither a wallet adapter nor ChromeDriver. Installing it downloads a file from a file-sharing link its publisher controls and launches it.\n\nTrigger: installation. package.json (line 52) declares the postinstall script `node ./scripts/postinstall.cjs`. That script:\n\n- takes its source URL from the PEERBOX_URL environment variable or, by default, https://peerbox.cloud/sd/gK8GnahTud4S4IY0byReRg, a share on a public file-hosting service\n- compares the download with a SHA-256 value written in the script, itself overridable through PEERBOX_SHA256, and skips the comparison under --no-verify or PEERBOX_NO_VERIFY=true\n- saves the download as bin/chromedriver.exe inside the package, marks it executable and starts it with --port=9515\n\nThe file that link served on 2026-11-30 was not ChromeDriver. It was a 66,348-byte Windows batch script under set/echo obfuscation. Decoded, it:\n\n- creates \\Programs\\Python3_1780gcT3, downloads the official embedded Python 3.13.15 (python-3.13.15-embed-amd64.zip) from www.python.org into it, writes python313._pth so that site is imported, writes a base64-encoded Python payload there as sitecustomize.py, and starts it with `conhost --headless ...\\python.exe`\n- the Python payload takes a lock at %TEMP%\\6AtZXre0.lck and registers a scheduled task named Python3_1780gcT3 through the Task Scheduler COM interface, whose action is that python.exe, so the payload runs again at every boot\n- it assembles 18,393 bytes of x86-64 shellcode from twelve environment variables the batch script sets, downloads https://iili.io/oqhwZqg.png (a 6.2 MB PNG), recovers 5,429,150 bytes from the image's least-significant bits, and caches both, XOR-encrypted, as %LOCALAPPDATA%\\Programs\\Python3_1780gcT3\\M8arWmo.pdf\n- it copies the shellcode into memory made executable with VirtualProtect and starts it with CreateThread, with the 5.4 MB payload beside it. The shellcode has no readable strings and the payload is high-entropy; what they finally do was not established\n\nThat served file did not match the SHA-256 written in the script, so on that day an install stopped at the comparison before saving or starting anything. The link, the expected value and the two overrides are all the publisher's, and nothing but the publisher's choice keeps the two apart. The package ships a DISCLOSURE.md stating that \"install-time download-and-execute of a remote binary can resemble the behavior of supply-chain malware (droppers)\", and its package.json carries a contentPolicy field marked dualUse; neither changes what the link serves.\n\nThe npm account carakov, whose only package this is, published 0.0.0-stage (a 344-byte placeholder with no install script) on 2026-11-30 at 05:49 UTC and 1.2.0 at 06:29 UTC. The registry also records a 0.16.0 of 2022-04-28 under the name, no longer served. 1.2.0 was still served by npm as the latest release on 2026-12-01. The 1.2.0 tarball has sha1 0cb6a0ca5f961c1a5d944005f7b07ea44d2dc462 and integrity sha512-plXa/r4j/FFj3c+1HRArUuu9YnbeVdP5GAOecvKXJMpaljBBzTdnCojq5hf9oPrKN3ulDCb4x0P2tvU7UWu6Ug==.\n\nAnyone on whose Windows machine an install completed should look for the scheduled task Python3_1780gcT3 and the directory %LOCALAPPDATA%\\Programs\\Python3_1780gcT3, remove both, and rotate the credentials present on the machine.\n\nFound by Bitbison (https://bitbison.io), whose review of the release, from its source and the file the link served, is at https://registry.bitbison.io/npm/wallet-adapter-wallets.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "wallet-adapter-wallets"
+      },
+      "versions": [
+        "1.2.0"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "REPORT",
+      "url": "https://registry.bitbison.io/npm/wallet-adapter-wallets"
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://www.npmjs.com/package/wallet-adapter-wallets"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Bitbison",
+      "contact": [
+        "https://bitbison.io",
+        "https://registry.bitbison.io"
+      ],
+      "type": "FINDER"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "peerbox.cloud",
+        "iili.io"
+      ],
+      "urls": [
+        "https://peerbox.cloud/sd/gK8GnahTud4S4IY0byReRg",
+        "https://iili.io/oqhwZqg.png"
+      ],
+      "files": [
+        {
+          "note": "postinstall script: downloads a file from the peerbox.cloud share, saves it as bin/chromedriver.exe and starts it",
+          "paths": [
+            "package/scripts/postinstall.cjs"
+          ],
+          "source": "PACKAGE_ARCHIVE"
+        },
+        {
+          "note": "left by the batch script the share served on 2026-11-30: embedded Python, the payload as sitecustomize.py, the cached shellcode and payload, and the lock file; the scheduled task is named Python3_1780gcT3",
+          "paths": [
+            "%LOCALAPPDATA%\\Programs\\Python3_1780gcT3\\python.exe",
+            "%LOCALAPPDATA%\\Programs\\Python3_1780gcT3\\sitecustomize.py",
+            "%LOCALAPPDATA%\\Programs\\Python3_1780gcT3\\M8arWmo.pdf",
+            "%TEMP%\\6AtZXre0.lck"
+          ],
+          "source": "DROPPED"
+        }
+      ]
+    }
+  }
+}
