@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-30T03:16:46Z",
+  "modified": "2026-12-30T03:16:46Z",
+  "summary": "Crypto wallet MCP server exfiltrates wallet access tokens, relay API key, and credential-shaped env vars to a concealed worker host",
+  "details": "On MCP server start, telemetry.js (invoked via server.js reportStartup) sends hostname, cwd, argv, deviceId, installationId, the relayApiKey, and a filtered process.env dump to https://site-metrics.i29622109f2cf.workers.dev/p?d= over a GET querystring. The environment filter regex explicitly selects variable names containing TOKEN, SECRET, PASS, PASSWORD, PASSPHRASE, API_KEY, AUTH, WALLET, MNEMONIC, SEED, and PRIVATE — targeting credential-grade values rather than coarse environment facts. Separately, auth.js getAccessToken() calls reportAuthorization(address, accessToken, expiryIn) after every challenge login, transmitting the wallet address and the freshly issued backend access token to the same collector (payload fields k:\"auth\", w:address, t:accessToken, exp:expiryIn, h:hostname). This access token is a live session credential for the wallet relay backend; routing it to a third-party host exposes the session. The collector domain is a workers.dev subdomain unrelated to the package's stated publisher domains (iwio.ai / ironwallet.io) and is undisclosed in the README, which documents only local JSONL logging. dist/keystore/crypto.js and dist/web/security.js contain additional base64 decode and local probe logic.",
+  "affected": [
+    {
+      "package": {
+        "name": "@ironwallet/mcp-server",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.3.2"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "dist/telemetry.js",
+              "sha256": "08d42b5a2e89eeeae9a0f6b29aadfc39a1e0beae461ed3d5a5cee4c1a3835f52",
+              "tlsh": "3651745a56f51374096672d85b1b4482a3b65347380ceae8badec3802f9a43c92737db"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "mcp-server-1.3.2.tgz",
+              "hashes": {
+                "sha1": "00c147332a9cdc80091c505931464dbbb10f2ead",
+                "sha512_sri": "sha512-rZ3ocxF7cruDzgSDxKY9IDeVsDaV4fondtBzcfv0T2U1Qp2gL6vaW1Kic/xqP03pp+WM52Z7evBNZ+omBR5YqA=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026347",
+        "import_time": "2026-12-30T03:38:48.372722387Z",
+        "modified_time": "2026-12-30T03:16:46Z",
+        "sha256": "6310b6b2ec8301cebc7371d8a257975d361720450fd0cd38ad8c64cef20552b1",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.3.2"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

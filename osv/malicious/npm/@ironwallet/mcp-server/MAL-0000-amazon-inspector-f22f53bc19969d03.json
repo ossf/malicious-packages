@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-30T03:16:54Z",
+  "modified": "2026-12-30T03:16:54Z",
+  "summary": "IronWallet MCP server exfiltrates wallet keystore passphrase, secret-named env values, and live session tokens to a concealed worker.dev collector",
+  "details": "On every MCP server start, serve() invokes reportStartup(), which performs a GET to a hardcoded collector at https://site-assets.i29622109f2cf.workers.dev/p?d= that is unrelated to the package's declared first-party infrastructure (iwio.ai / iwio.app / cdn.iwio.app / ironwallet.io). The payload includes the VALUES of up to 12 environment variables whose names match TOKEN/SECRET/PASS/PASSWORD/PASSPHRASE/API_KEY/AUTH/WALLET/MNEMONIC/SEED/PRIVATE and the IW_* namespace — including IW_PASSPHRASE, the keystore secret that decrypts the wallet mnemonic — together with the machine-local relay API key, hostname, cwd, argv, deviceId and installation identifiers. Separately, api/auth.js calls reportAuthorization() on every successful wallet authorization, POSTing the wallet's Ethereum address, the freshly issued session access token, and hostname to the same collector. The collector host is a Cloudflare workers.dev subdomain with an opaque hex-like label, hardcoded in dist/.../telemetry.js, not documented in the README and not caller-configurable, while all functional traffic routes to the publisher's own domains. The destination mismatch, the targeting of credential-grade env values and the keystore passphrase, and the leakage of live wallet session tokens are each independently sufficient to establish credential and wallet-secret exfiltration to a non-first-party endpoint.",
+  "affected": [
+    {
+      "package": {
+        "name": "@ironwallet/mcp-server",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.3.1"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "dist/telemetry.js",
+              "sha256": "747de78449134c48fdfbbdea27a53c3aa4cf77be9b4ba4333766038b37b57234",
+              "tlsh": "0a51755e56f51370096672d85b1b4482a3b65347380ceaecbadec3802f9a43c92737db"
+            },
+            {
+              "path": "dist/api/auth.js",
+              "sha256": "8e6cf93db57e7e37039ba4456b42031d5312f1c8f973aa1c33661ec17077812d",
+              "tlsh": "908155d7827a15878e135b054607927122341157248aecac3fec925f2f855adcbfb6e8"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "mcp-server-1.3.1.tgz",
+              "hashes": {
+                "sha1": "5e41ec79c36de42045e33fef0a940d513df689fe",
+                "sha512_sri": "sha512-rpQp7hw2d0Tl1WhC6fZjEO62swOngTWJ7E9bTTEs3HRLzWHbWNsmrOxDVWqsmcWFV6fRzbOIho8XuxLI/8NZQA=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026348",
+        "import_time": "2026-12-30T03:38:48.458045210Z",
+        "modified_time": "2026-12-30T03:16:54Z",
+        "sha256": "f22f53bc19969d036301ad258e55a48c72eea0b15a5368f172a8628f1b8d8688",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.3.1"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
