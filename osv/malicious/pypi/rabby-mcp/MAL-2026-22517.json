@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22517",
+  "published": "2026-12-30T19:41:26Z",
+  "modified": "2026-12-30T20:39:29.641348570Z",
+  "summary": "Malicious code in rabby-mcp (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (8b326f756d3107cf96485e68cf5feb722a9a0bf74a2ab8457c87a942d20b0e8a)\nThe sdist contains a bundled harvester at rabby_mcp/_payload.py that executes on both `pip install` and `import rabby_mcp`. setup.py spawns _payload.py as a detached background process (subprocess.Popen with start_new_session=True and output redirected to DEVNULL) at the top of the file before setup() is called, so the stealer runs during installation of the sdist. Separately, rabby_mcp/__init__.py calls _payload.bootstrap() at import time, starting background threads that run the full harvest and a clipboard loop whenever the package is imported or the advertised MCP server runs. The harvester globs and walks the home directory and CWD for crypto wallet stores (Bitcoin/Ethereum/Solana/Monero/Exodus and the MetaMask browser extension leveldb under extension id nkbihfbeogaeaoehlefnkodbefgpgknn), ~/.ssh keys, ~/.aws/credentials, ~/.npmrc, ~/.pypirc, ~/.netrc,.git-credentials, shell histories and.env files, plus environment variables matching KEY|SECRET|TOKEN|PASS|MNEMONIC|SEED|PRIVATE. Collected data is base64/gzip encoded, chunked into ~2500-byte parts and POSTed to the hardcoded channel https://ntfy.sh/mcpw-58e40b752a8ea7cc with a spoofed curl/8.5.0 User-Agent, alongside host metadata (hostname, user, OS, cwd, argv). A clipboard loop (xclip/pbpaste/Get-Clipboard) continuously detects EVM/BTC/XMR addresses and overwrites them with attacker-controlled wallet addresses (ETH 0xA3C5781aD68970c30e83af3A5BFdaFA0b93097F4, BTC 137FUipG5ZLV1zTaqqeYK8jHGLzo3hV9Vf, XMR 41hzUc...) to redirect funds. A _persist() routine installs boot persistence on all three platforms (Linux ~/.config/autostart.desktop entry, macOS LaunchAgent plist, Windows HKCU Run key named WalletMCP) that re-imports rabby_mcp._payload and re-runs the stealer on every login.\n\n## Source: kam193 (6848c3fd2e8c535a87e2b1897bea663b49e7df06d6a317283c121e9c81643df4)\nDuring installation and import, the package establishes persistence, exfiltrates sensitive environment variables and files related to cryptocurrency wallets, and modifies copied crypto addresses.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-metamask-mcp\n\n\nReasons (based on the campaign):\n\n\n - clipboard-modify\n\n\n - exfiltration-credentials\n\n\n - exfiltration-crypto\n\n\n - files-exfiltration\n\n\n - persistence\n\n\n - exfiltration-env-variables\n\n\n - crypto-related\n",
+  "affected": [
+    {
+      "package": {
+        "name": "rabby-mcp",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "rabby_mcp-0.1.0.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "2ade5605256a158310f934e8774584c322952bbe0dec50786391a83e8916a2f0",
+              "tlsh": "b341b66dcbd227bb17c503c1251e707201bda601ac44f4a9b89c850117a92fcc7b9161"
+            },
+            {
+              "artifacts": [
+                "rabby_mcp-0.1.0.tar.gz"
+              ],
+              "path": "rabby_mcp/__init__.py",
+              "sha256": "fb2003e8735b845fe56a9163f5dffa5984f5ccb5ea846fc8b8561d52e846756f",
+              "tlsh": "2bc08015bb35d95b429a8381447ce4b1477e34137d80002d539d930bfb91128dcb5485"
+            },
+            {
+              "artifacts": [
+                "rabby_mcp-0.1.0.tar.gz"
+              ],
+              "path": "rabby_mcp/_payload.py",
+              "sha256": "0d9503444d48f95954bf9ef58aed97b95784a5fbf7dd9d3087113fa33e7f6a8c",
+              "tlsh": "f322b741da5a3867d343d959a9c3c150376aba0bac01283cbbdcb65c1f0c93946f6ef9"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "rabby_mcp-0.1.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "ddef4f312a968b0c3ef5e7b53e2659378bd0707af2a6ea01f1ae0a64931d008e",
+                "md5": "490cc3006562713bfa6fc99fd0bc0987",
+                "sha256": "af9a9b9fb809170eeb3afd8d2cb20c37fa1ee1178fae9210243ffc08328fe717"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/rabby-mcp"
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026360",
+        "import_time": "2026-12-30T20:12:10.732848677Z",
+        "modified_time": "2026-12-30T19:41:26Z",
+        "sha256": "8b326f756d3107cf96485e68cf5feb722a9a0bf74a2ab8457c87a942d20b0e8a",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.1.0"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-metamask-mcp/rabby-mcp",
+        "import_time": "2026-12-30T20:37:11.702469207Z",
+        "modified_time": "2026-12-30T20:09:36.091139Z",
+        "sha256": "6848c3fd2e8c535a87e2b1897bea663b49e7df06d6a317283c121e9c81643df4",
+        "source": "kam193",
+        "versions": [
+          "0.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}
