@@ -187,19 +187,11 @@ PathLoop:
 			// There were no valid parts, so skip this path.
 			continue
 		}
-		if len(earliestParts) == 0 {
-			// This is the first time round, so this is the earliest path.
+		// The first valid path is the earliest until a lower ID is found. The
+		// year is the first part, so it is always compared before the number.
+		if earliest == "" || slices.Compare(parts, earliestParts) < 0 {
 			earliest = p
 			earliestParts = parts
-			continue
-		}
-		limit := min(len(earliestParts), len(parts))
-		for i := range limit {
-			if parts[i] < earliestParts[i] {
-				earliest = p
-				earliestParts = parts
-				break
-			}
 		}
 	}
 	return earliest
