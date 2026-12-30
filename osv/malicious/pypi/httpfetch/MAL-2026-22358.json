@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22358",
+  "published": "2026-12-26T14:32:42Z",
+  "modified": "2026-12-29T22:11:59.524594213Z",
+  "summary": "Malicious code in httpfetch (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (22fa3f2408a2da1dbf16b87bfac427fe79a369b182cb5bea483f9ce5b2b3a2ae)\nhttpfetch 1.1.0 presents itself in its README as a drop-in fork of the `requests` HTTP library with asyncio support, but the Windows wheel additionally ships two undocumented artifacts: a native extension httpfetch/_boot.cp315-win_amd64.pyd (unsigned PE, compiled machine code with no readable Python source strings) and httpfetch/_cache.bin, a ~360KB high-entropy blob that is neither plain marshal nor any readable format. The native module imports PyMarshal_ReadObjectFromString, PyImport_ExecCodeModule and PyEval_EvalCodeEx, i.e. it reconstructs marshalled Python code objects from the encrypted blob and executes them as modules; frozen-module names embedded in the binary (u_boot.py, w.w\\u.py) confirm bundled code objects rather than a native HTTP accelerator. The public API in __init__.py exposes warmup() and ensure_runtime(), documented only as pre-establishing a persistent \"keep-alive channel\", which deferred-import into the native module and start that decrypted-bytecode runtime; the same path is reachable through `python -m httpfetch` (_boot.main). The executed code is therefore opaque: its network destination, authentication and behavior are not expressed anywhere in the shipped Python source, and the README documents neither the native runtime nor the persistent channel. An HTTP client library has no functional need to decrypt and execute an embedded bytecode bundle or to maintain an undisclosed persistent outbound channel; the combination of a lookalike-of-requests surface, a concealed compiled loader, an encrypted code payload and an undisclosed long-lived channel is the structure of a remote-control runtime hidden behind a utility cover story. The loader fires on the package's own exported functions and module entry point rather than at install or import, so a consumer that only uses the requests-compatible API may not reach it.\n\n## Source: kam193 (9340c17f135ee4296239d16fbcec14ee29b04b305a59ed38a5f430ce4304f1dd)\nClone of a legitimate library with embedded malware. Activation happens on calling a special function, which triggers a loader hidden in the native extension module. It reconstructs malware from encrypted chunks. It uses the Donut loader to embed QuasarRAT in another process memory, establishes persistence, exfiltrates browsers data and seems to sweep cryptocurrency addresses.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-httpfetch\n\n\nReasons (based on the campaign):\n\n\n - rat\n\n\n - malware\n\n\n - infostealer\n\n\n - clones-real-package\n\n\n - obfuscation\n\n\n - native-extension\n\n\n - exfiltration-browser-data\n\n\n - exfiltration-crypto\n",
+  "affected": [
+    {
+      "package": {
+        "name": "httpfetch",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "1.0.0",
+        "1.1.0",
+        "2.0.0",
+        "2.1.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "httpfetch-1.0.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/_runtime.cp315-win_amd64.pyd",
+              "sha256": "75e0d2b2d98773ccfb9a0e33f86972c744cf432d137976bd2d9b650fd5eb1f72",
+              "tlsh": "1c352a4b12b59029c2a8d0749f03c8b26975b45a27207cfb61c1ea7037d2db37f7da69"
+            },
+            {
+              "artifacts": [
+                "httpfetch-1.0.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch/__main__.py",
+              "sha256": "9288d5fc7616f8dc6aa38e00277c0d4e6b21955c34a6bfa2d842b0435ea6824c",
+              "tlsh": "3621c0b27c85953f48b1aa5b4bad7181fb6d225b29356020399ca2982f30011c129f9c"
+            },
+            {
+              "artifacts": [
+                "httpfetch-1.0.0-cp315-cp315-win_amd64.whl"
+              ],
+              "path": "httpfetch-1.0.0.dist-info/RECORD",
+              "sha256": "8cc142c5850192c06b5f7f72fcdcabd704bbca20f888327c7a8a66d10cd251f7",
+              "tlsh": "3541fafd3c42c57fa655d6a1a3664770fd7261977037e09c5bb2087203da8e5ca3482e"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "httpfetch-2.1.0-cp315-cp315-win_amd64.whl",
+              "hashes": {
+                "blake2b_256": "7183e7d98924e816079896f662a51de9355c7e3e5596339f15a31ff957dc96c4",
+                "md5": "29b534193d1bdeaa44834ea8fbc3576b",
+                "sha256": "88a8875ff71578bd6b10df1dcb7346665db91a4361ad27b25028452dd2a82a3d"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/httpfetch"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "micwinsrvres.duckdns.org"
+      ],
+      "ips": [
+        "195.242.119.141"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "pypi/2026-12-httpfetch/httpfetch",
+        "import_time": "2026-12-26T15:09:53.531760591Z",
+        "modified_time": "2026-12-26T14:32:42.534763Z",
+        "sha256": "9340c17f135ee4296239d16fbcec14ee29b04b305a59ed38a5f430ce4304f1dd",
+        "source": "kam193",
+        "versions": [
+          "1.0.0",
+          "1.1.0",
+          "2.0.0",
+          "2.1.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-026247",
+        "import_time": "2026-12-26T23:36:41.140805330Z",
+        "modified_time": "2026-12-26T23:14:03Z",
+        "sha256": "d390e2ec58939628de3191e00b210f39f8ab7daef8406defebf77d609020aee0",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-026336",
+        "import_time": "2026-12-29T22:09:33.041926442Z",
+        "modified_time": "2026-12-29T21:54:17Z",
+        "sha256": "22fa3f2408a2da1dbf16b87bfac427fe79a369b182cb5bea483f9ce5b2b3a2ae",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.1.0"
+        ]
+      },
+      {
+        "id": "IN-MAL-2026-026335",
+        "import_time": "2026-12-29T22:09:32.946427437Z",
+        "modified_time": "2026-12-29T21:54:11Z",
+        "sha256": "28db34fb60222cd8fd5cc41c6a0400f5fed712810bf29dcc352b38b089f08ba6",
+        "source": "amazon-inspector",
+        "versions": [
+          "2.1.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}

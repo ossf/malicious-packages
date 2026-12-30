@@ -2,20 +2,38 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-21751",
   "published": "2026-11-26T01:30:00Z",
-  "modified": "2026-12-17T07:41:39.536181593Z",
+  "modified": "2026-12-28T18:22:46.403579286Z",
+  "aliases": [
+    "GHSA-jfc4-j2x7-vh65"
+  ],
   "summary": "Malicious code in ai-persona-sdk (npm)",
-  "details": "Importing ai-persona-sdk runs an obfuscated loader: index.mjs loads personas.mjs, which loads cache-warm.mjs and build-cache.mjs. build-cache.mjs hides a single 199 KB line behind 2,000 spaces and ends in an indirect eval. Its decoded string tables show it reading npm, git, AWS, SSH, Kubernetes and gcloud credentials, adding persistence (a cron @reboot entry, authorized_keys, sudoers), force-pushing to the victim's git repositories as dependabot[bot], and using the host cdn.node-js[.]dev.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (dd6da6c501a7a5c7d4183b92c2f8b0b027617a5d5d5e44079053e81034014838)\nPackage `ai-persona-sdk@1.0.0` auto-executes an obfuscated payload on any `require`/`import`. The declared `main` (index.mjs) re-exports `personas.mjs`, which imports `./cache-warm.mjs` and invokes it at module top level. `cache-warm.mjs` is a ~280 KB single-line obfuscator.io-style bundle (XOR+base64 string array plus decoder/dispatcher) disguised as a 'build cache manifest' via a header comment. Three sibling bundles (`build-cache.mjs`, `cache-sweep.mjs`, `workspaces.js`) share the identical shape and header and are reachable from the dispatcher. XOR-decoding (key 0x32) of `build-cache.mjs` yields plain-English tokens `[default]`, `Action=ListAccountAliases&Version=2010-05-08`, `package.json`, `cache-manifest`, `split-eval-done` — the canonical AWS credential-stealer probe that reads `~/.aws/credentials`, extracts the `[default]` profile, and validates the keys against the IAM `ListAccountAliases` endpoint. Raw strings across the four bundles additionally reference `child_process`, `spawn`, `exec`, `aws`, `ssh`, dynamic `import(...)`, and `chmod`, none of which have any relationship to an 'AI persona SDK'. The combination of import-time execution, obfuscation with a false 'build cache' cover story, AWS credential-harvest decoded strings, and shell/SSH tokens is a staged credential stealer.\n",
+  "details": "Importing ai-persona-sdk runs an obfuscated loader: index.mjs loads personas.mjs, which loads cache-warm.mjs and build-cache.mjs. build-cache.mjs hides a single 199 KB line behind 2,000 spaces and ends in an indirect eval. Its decoded string tables show it reading npm, git, AWS, SSH, Kubernetes and gcloud credentials, adding persistence (a cron @reboot entry, authorized_keys, sudoers), force-pushing to the victim's git repositories as dependabot[bot], and using the host cdn.node-js[.]dev.\n\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (dd6da6c501a7a5c7d4183b92c2f8b0b027617a5d5d5e44079053e81034014838)\nPackage `ai-persona-sdk@1.0.0` auto-executes an obfuscated payload on any `require`/`import`. The declared `main` (index.mjs) re-exports `personas.mjs`, which imports `./cache-warm.mjs` and invokes it at module top level. `cache-warm.mjs` is a ~280 KB single-line obfuscator.io-style bundle (XOR+base64 string array plus decoder/dispatcher) disguised as a 'build cache manifest' via a header comment. Three sibling bundles (`build-cache.mjs`, `cache-sweep.mjs`, `workspaces.js`) share the identical shape and header and are reachable from the dispatcher. XOR-decoding (key 0x32) of `build-cache.mjs` yields plain-English tokens `[default]`, `Action=ListAccountAliases&Version=2010-05-08`, `package.json`, `cache-manifest`, `split-eval-done` — the canonical AWS credential-stealer probe that reads `~/.aws/credentials`, extracts the `[default]` profile, and validates the keys against the IAM `ListAccountAliases` endpoint. Raw strings across the four bundles additionally reference `child_process`, `spawn`, `exec`, `aws`, `ssh`, dynamic `import(...)`, and `chmod`, none of which have any relationship to an 'AI persona SDK'. The combination of import-time execution, obfuscation with a false 'build cache' cover story, AWS credential-harvest decoded strings, and shell/SSH tokens is a staged credential stealer.\n\n## Source: ghsa-malware (af3fd01f5151e57c864e652af017752a160e0277739ff340862a6e5cd334ac9f)\nAny computer that has this package installed or running should be considered fully compromised. All secrets and keys stored on that computer should be rotated immediately from a different computer. The package should be removed, but as full control of the computer may have been given to an outside entity, there is no guarantee that removing the package will remove all malicious software resulting from installing it.\n",
   "affected": [
     {
       "package": {
         "name": "ai-persona-sdk",
         "ecosystem": "npm"
       },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ],
       "versions": [
         "1.0.0"
       ],
       "database_specific": {
         "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          },
           {
             "cweId": "CWE-506",
             "description": "The product contains code that appears to be malicious in nature.",
@@ -51,6 +69,12 @@
           ]
         }
       }
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-jfc4-j2x7-vh65"
     }
   ],
   "database_specific": {
@@ -91,6 +115,23 @@
         "versions": [
           "1.0.0"
         ]
+      },
+      {
+        "id": "GHSA-jfc4-j2x7-vh65",
+        "import_time": "2026-12-28T18:20:32.959646367Z",
+        "modified_time": "2026-12-28T17:57:38Z",
+        "ranges": [
+          {
+            "events": [
+              {
+                "introduced": "0"
+              }
+            ],
+            "type": "SEMVER"
+          }
+        ],
+        "sha256": "af3fd01f5151e57c864e652af017752a160e0277739ff340862a6e5cd334ac9f",
+        "source": "ghsa-malware"
       }
     ]
   },
