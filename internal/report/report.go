@@ -381,6 +381,7 @@ func (r *Report) Normalize() error {
 	r.raw.Summary = fmt.Sprintf(summaryFormat, r.Name, r.Ecosystem)
 	r.raw.Affected[0].DatabaseSpecific = stripUnexpectedValues(r.raw.Affected[0].DatabaseSpecific)
 	r.raw.DatabaseSpecific = stripUnexpectedValues(r.raw.DatabaseSpecific)
+	normalizeIOCs(r.raw.DatabaseSpecific)
 
 	if len(r.origins) > 1 {
 		return fmt.Errorf("%w: normalizing must be done before merge", ErrNormalizing)

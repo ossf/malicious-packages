@@ -16,6 +16,7 @@ package report_test
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -259,5 +260,60 @@ func TestIndicators_ValidationErrors(t *testing.T) {
 				t.Fatalf("Validate() = %v; want = %v", err, report.ErrUnexpectedOSV)
 			}
 		})
+	}
+}
+
+func TestNormalize_IOCFileDigests(t *testing.T) {
+	const (
+		upperMD5    = "D41D8CD98F00B204E9800998ECF8427E"
+		upperSHA1   = "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709"
+		upperSHA256 = "BD13913906ED463642719633F36F04CF10AE6F9C9360FCDE842F8B6B1DAF0B02"
+		upperTLSH   = "T1ABCDEF6789012345678901234567890123456789012345678901234567890123456789"
+		ssdeep      = "12:AbCd+/12:XyZ"
+	)
+	input := `{
+		"schema_version": "1.7.4",
+		"modified": "2026-01-01T00:00:00Z",
+		"affected": [{"package": {"ecosystem": "npm", "name": "example"}, "versions": ["1.0.0"]}],
+		"database_specific": {"iocs": {"files": [
+			{"paths": ["No-Digests.js"]},
+			{"paths": ["Package/Index.js"], "digests": {
+				"md5": "` + upperMD5 + `",
+				"sha1": "` + upperSHA1 + `",
+				"sha256": "` + upperSHA256 + `",
+				"tlsh": "` + upperTLSH + `",
+				"ssdeep": "` + ssdeep + `"
+			}}
+		]}}
+	}`
+
+	r, err := report.ReadJSON(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("ReadJSON() = %v; want no error", err)
+	}
+	if err := r.Normalize(); err != nil {
+		t.Fatalf("Normalize() = %v; want no error", err)
+	}
+
+	// Check the underlying OSV, because this is what is written to disk.
+	want := map[string]any{
+		"iocs": map[string]any{
+			"files": []any{
+				map[string]any{"paths": []any{"No-Digests.js"}},
+				map[string]any{
+					"paths": []any{"Package/Index.js"},
+					"digests": map[string]any{
+						"md5":    strings.ToLower(upperMD5),
+						"sha1":   strings.ToLower(upperSHA1),
+						"sha256": strings.ToLower(upperSHA256),
+						"tlsh":   strings.ToLower(upperTLSH),
+						"ssdeep": ssdeep,
+					},
+				},
+			},
+		},
+	}
+	if got := r.Vuln().DatabaseSpecific.AsMap(); !reflect.DeepEqual(got, want) {
+		t.Errorf("DatabaseSpecific = %v; want %v", got, want)
 	}
 }

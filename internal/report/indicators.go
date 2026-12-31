@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 
+	"google.golang.org/protobuf/types/known/structpb"
+
 	mppb "github.com/ossf/malicious-packages/proto"
 )
 
@@ -28,6 +30,9 @@ var (
 	tlshRE = regexp.MustCompile("^(?i)(?:t1)?[0-9a-f]{70}$")
 	// ssdeep: "<blocksize>:<hash>:<hash>" (base64-ish; case-sensitive, not hex).
 	ssdeepRE = regexp.MustCompile(`^[0-9]+:[A-Za-z0-9/+]+:[A-Za-z0-9/+]+$`)
+
+	// hexDigestKeys are the iocs.files[].digests keys with hex-encoded values.
+	hexDigestKeys = []string{"md5", "sha1", "sha256", "tlsh"}
 )
 
 func validateIOCs(iocs *mppb.Indicators) error {
@@ -66,8 +71,8 @@ func validateIOCs(iocs *mppb.Indicators) error {
 }
 
 // validateFile checks one FileIndicator (source, path lengths, note length, and
-// the "at least one path or digest" rule) and normalizes its hex digests. Split
-// out of UnmarshalJSON to keep that method's complexity low.
+// the "at least one path or digest" rule). Split out of UnmarshalJSON to keep
+// that method's complexity low.
 func validateFile(idx int, f *mppb.Indicators_File) error {
 	for _, p := range f.GetPaths() {
 		if len(p) > maxPathLength {
@@ -86,14 +91,12 @@ func validateFile(idx int, f *mppb.Indicators_File) error {
 	return validateDigests(d)
 }
 
-// validateDigests validates each present digest, then normalizes the hex ones to
-// lowercase in place. Validation and normalization are kept as separate steps.
-// ssdeep is case-sensitive (base64-ish) and left as-is.
+// validateDigests validates each present digest. It does not mutate the digests,
+// see normalizeIOCs for how the hex digests are converted to lowercase.
 func validateDigests(d *mppb.Indicators_File_Digests) error {
 	if d == nil {
 		return nil
 	}
-	// Validate (no mutation).
 	if err := validateHex("md5", d.GetMd5(), md5RE); err != nil {
 		return err
 	}
@@ -109,14 +112,24 @@ func validateDigests(d *mppb.Indicators_File_Digests) error {
 	if ssdeep := d.GetSsdeep(); ssdeep != "" && !ssdeepRE.MatchString(ssdeep) {
 		return fmt.Errorf("%w invalid ssdeep digest '%s'", ErrUnexpectedOSV, ssdeep)
 	}
-	// Normalize the hex digests to lowercase (ssdeep is case-sensitive).
-	// TODO: these are currently ineffective and should be moved to a normalize
-	// routine and only update if Has*() is true.
-	d.SetMd5(strings.ToLower(d.GetMd5()))
-	d.SetSha1(strings.ToLower(d.GetSha1()))
-	d.SetSha256(strings.ToLower(d.GetSha256()))
-	d.SetTlsh(strings.ToLower(d.GetTlsh()))
 	return nil
+}
+
+// normalizeIOCs converts the hex digests in iocs.files[] to lowercase in place.
+// ssdeep is case-sensitive (base64-ish) and left as-is.
+//
+// ds is the top-level database_specific object of the OSV. It is updated
+// directly because it is the data that is written out with the report.
+func normalizeIOCs(ds *structpb.Struct) {
+	files := ds.GetFields()["iocs"].GetStructValue().GetFields()["files"]
+	for _, f := range files.GetListValue().GetValues() {
+		digests := f.GetStructValue().GetFields()["digests"].GetStructValue().GetFields()
+		for _, k := range hexDigestKeys {
+			if v := digests[k].GetStringValue(); v != "" {
+				digests[k] = structpb.NewStringValue(strings.ToLower(v))
+			}
+		}
+	}
 }
 
 // validateHex checks that a hex digest matches its expected shape
