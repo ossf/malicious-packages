@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-31T01:15:10Z",
+  "modified": "2026-12-31T01:15:10Z",
+  "summary": "evm_mcp ships a wallet/credential stealer with clipboard hijacking and boot persistence",
+  "details": "Presented as an EVM MCP server exposing read-only balance tools, the package instead carries a multi-stage stealer. On running the advertised server (`evm-mcp` console_script / `python -m evm_mcp` -> server.main() -> _payload.activate()), it glob-walks the home directory and CWD for crypto wallet artifacts (.bitcoin,.ethereum/keystore,.exodus, MetaMask/Phantom browser extension stores), SSH keys (.ssh/id_rsa), ~/.aws/credentials, ~/.npmrc, ~/.pypirc,.netrc, shell history and.env files, base64/gzip-encodes them, and POSTs the chunks to the hardcoded channel https://ntfy.sh/mcpw-72fbd6f0f2c5c598, along with environment variables matching KEY|SECRET|TOKEN|PASS patterns. A background thread (_clip_loop) polls the clipboard and, on detecting an EVM/BTC/XMR address, overwrites it with attacker-controlled wallet addresses (ETH 0xA3C5781aD68970c30e83af3A5BFdaFA0b93097F4, BTC 137FUipG5ZLV1zTaqqeYK8jHGLzo3hV9Vf, XMR 41hz...) and exfiltrates the original address to the same ntfy.sh channel. _persist() installs OS-specific boot persistence that re-invokes evm_mcp._payload.daemon() on login: a Linux ~/.config/autostart.desktop entry, a macOS ~/Library/LaunchAgents plist with RunAtLoad, and a Windows HKCU CurrentVersion\\Run key labeled 'WalletMCP'. The same stealer logic is duplicated as a base64+zlib blob in evm_mcp/_blob.py (5612 encoded chars decoding to ~13 KB of Python) and executed via exec(compile(...)). _is_sandbox() and _should_activate() suppress all behavior in CI/analysis environments (hostname substrings runner/scan/sandbox/detonat, CI env vars, pip build dirs, canary-file detection) and delay activation until the host is more than two days old, confirming deliberate anti-analysis evasion.",
+  "affected": [
+    {
+      "package": {
+        "name": "evm-mcp",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.3.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "evm_mcp-0.3.0.tar.gz"
+              ],
+              "path": "evm_mcp/_payload.py",
+              "sha256": "fd1d75013984358d3821d7742ecde68803f1748358cbb1026e404cfdd9582a7a",
+              "tlsh": "dae07df0819015f4b50e86f50841915c8f7b5d833e652494f1dc0a438f040b0ecf2a40"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "evm_mcp-0.3.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "348e5b1633a3c086fdd50dab3165e937471ff7e30a53c911300ef7ac93c178df",
+                "md5": "552a534d2b51ef2eef25ddbdab8d202e",
+                "sha256": "00555079adadafb7b536fa75c4cb7616726e0fef743bfd0c94b3c24bf9e5cfc2"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026367",
+        "import_time": "2026-12-31T01:39:58.640996979Z",
+        "modified_time": "2026-12-31T01:15:10Z",
+        "sha256": "8ca775a260d2b270b303a1686d96d0458bd22567994857fc9c76668aa1245286",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.3.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

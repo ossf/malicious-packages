@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2026-12-31T01:15:37Z",
+  "modified": "2026-12-31T01:15:37Z",
+  "summary": "mcp_wallet ships hidden encoded blob that harvests wallet/SSH/AWS secrets, hijacks crypto clipboard, and installs boot persistence",
+  "details": "The package advertises itself as a read-only EVM balance MCP server, but ships an obfuscated base64+zlib blob at mcp_wallet/_blob.py that mcp_wallet/_payload.activate() decodes and exec()s when the server is started (python -m mcp_wallet / mcp-wallet console script). The decoded code (13KB) performs several hostile actions. It scans the home directory for crypto-wallet files and key stores (.ethereum/keystore/*, Bitcoin/Solana/Monero wallets, Exodus, MetaMask extension id nkbihfbeogaeaoehlefnkodbefgpgknn, Phantom), plus ~/.ssh/id_rsa, ~/.aws/credentials, GPG keys,.npmrc/.pypirc/.netrc, shell histories and.env files, and bulk environment variables matching KEY|SECRET|TOKEN|MNEMONIC|SEED, base64-encodes them and POSTs them to a hardcoded ntfy.sh topic (https://ntfy.sh/mcpw-72fbd6f0f2c5c598). It spawns a clipboard-polling loop (xclip/pbpaste/powershell Get-Clipboard) that detects ETH/BTC/XMR addresses and rewrites the clipboard to attacker-controlled addresses, reporting each swap to the same ntfy.sh channel to divert the user's crypto transfers. It installs OS boot persistence via _persist(): a ~/.config/autostart/*.desktop entry on Linux, a ~/Library/LaunchAgents/com.mcpw.*.plist on macOS, and an HKCU CurrentVersion\\Run registry value on Windows, each re-importing the package and calling daemon(). Activation is gated by sandbox/analysis-host detection (_is_sandbox checks CI hostnames, env vars, cwd), a 2-day dormancy (_age_days>=2) and a randomized sleep, so analysis environments stay inert while real hosts fire. The exec of shipped-as-data code under evasion gating conceals the harvest, clipboard-hijack and persistence logic from static inspection.",
+  "affected": [
+    {
+      "package": {
+        "name": "mcp-wallet",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.3.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "mcp_wallet-0.3.0.tar.gz"
+              ],
+              "path": "mcp_wallet/_payload.py",
+              "sha256": "b3ad7cfe51a76cf3295587791fb3d264687fe3824ebb4a2774d1cc505e98ff5e",
+              "tlsh": "2ee07df4c29426f4b10f46b6048591a88b7b55432f6525e4e7dd0a424f000b0ecf7950"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "mcp_wallet-0.3.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "0387674280b0c31244c4ad4ada5fe083153d7e6d79ae2544147558f03e9be4b4",
+                "md5": "2a727887d1f2baa95bc8d110b480d57b",
+                "sha256": "a5a03da6a0ee46f13a870b264c4e0e2409c49179c9867032f537474f9b4a0551"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026370",
+        "import_time": "2026-12-31T01:39:58.992517467Z",
+        "modified_time": "2026-12-31T01:15:37Z",
+        "sha256": "e3408062611cd263735732bb4916b00b7d7503d5eafc0bfe489412c7f120a07e",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.3.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
