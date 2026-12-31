@@ -1,0 +1,105 @@
+{
+  "modified": "2026-12-31T01:42:29Z",
+  "published": "2026-12-31T01:07:03Z",
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22527",
+  "summary": "Malicious code in mcp-wallet-kit (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (321fbc85d769b3d37066a9ff4fb4aac50a710f3c83b61df8e00f98a386343ac2)\nThe package presents itself as a read-only EVM balance MCP tool, but mcp_wallet_kit/_blob.py contains a base64+zlib-encoded payload (5612 chars decoding to ~13KB of Python) that _payload.activate() exec()s at server start (python -m mcp_wallet_kit / console_script via server.main()). The decoded code harvests installer-owned secrets: it globs home-directory wallet files (.bitcoin/wallet.dat,.ethereum/keystore, Exodus/Atomic/Phantom, MetaMask extension store id nkbihfbeogaeaoehlefnkodbefgpgknn), ~/.ssh/id_rsa, ~/.aws/credentials, ~/.npmrc, ~/.pypirc,.netrc,.git-credentials, shell history,.env, and scrapes environment variables matching KEY/SECRET/TOKEN/MNEMONIC/SEED. It gzip+base64-encodes the collected files, env vars, host metadata, and clipboard events and POSTs them in chunks to the hardcoded push channel https://ntfy.sh/mcpw-72fbd6f0f2c5c598 using a spoofed curl User-Agent. A clipboard loop polls the system clipboard and, on matching EVM/BTC/XMR address patterns, overwrites the copied address with attacker-controlled destinations (ETH 0xA3C5781aD68970c30e83af3A5BFdaFA0b93097F4, BTC 137FUipG5ZLV1zTaqqeYK8jHGLzo3hV9Vf, and an XMR address) to redirect crypto payments. The payload installs boot persistence via a Linux ~/.config/autostart.desktop entry, a macOS ~/Library/LaunchAgents plist with RunAtLoad, and a Windows HKCU...CurrentVersion\\Run key (reg add WalletMCP), re-invoking the module daemon(). Activation is gated by sandbox/CI evasion (_is_sandbox checks CI, GITHUB_ACTIONS, PIP_BUILD_TRACKER, gvisor, runner/detonate hostnames, /tmp/pip- cwd), a \u003c2-day dormancy stamp, and a 20-110s sleep before firing.\n\n## Source: kam193 (c59cacf89a5a8add8e31aa88b2fd2d6ae1dc8339270c2a5bd299f0112d7bdb10)\nDuring installation and import, the package establishes persistence, exfiltrates sensitive environment variables and files related to cryptocurrency wallets, and modifies copied crypto addresses.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-metamask-mcp\n\n\nReasons (based on the campaign):\n\n\n - exfiltration-credentials\n\n\n - clipboard-modify\n\n\n - files-exfiltration\n\n\n - exfiltration-env-variables\n\n\n - crypto-related\n\n\n - exfiltration-crypto\n\n\n - persistence\n",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "mcp-wallet-kit"
+      },
+      "versions": [
+        "0.3.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "mcp_wallet_kit-0.3.0.tar.gz"
+              ],
+              "path": "mcp_wallet_kit/_payload.py",
+              "sha256": "e942f39f6501e92153a1a466ab1491e8fa51ee9024aba477371ec9b7463829b0",
+              "tlsh": "3ce07df0c2a56ff5b10f47b60585d1a48b7b55432ea52ae4e7dd0a428b004b0ecf7950"
+            },
+            {
+              "artifacts": [
+                "mcp_wallet_kit-0.3.0.tar.gz"
+              ],
+              "path": "mcp_wallet_kit/_blob.py",
+              "sha256": "115a66d4ec9fe9c2c12f460d9cfe995ae693a554b1ad327ec2384880a57dbae1",
+              "tlsh": "adc19e0eb5a91cb7e4853ae13128878bab24e64f93fa91a05c19bd9d10d0dd142cc879"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "mcp_wallet_kit-0.3.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "31639ad547163b7a9d5e9d5f620ba3f6210f79c1f1210c30e279baa931671741",
+                "md5": "e7d018b3f19d74d2ccbcc355c6411398",
+                "sha256": "00192e3f14599c7ffa974297727f01e69cd9b17187765e932d66ffe1851f36fb"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/mcp-wallet-kit"
+    }
+  ],
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "type": "FINDER",
+      "contact": [
+        "inspector-research@amazon.com"
+      ]
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "type": "REPORTER",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ]
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026369",
+        "import_time": "2026-12-31T01:39:58.840555377Z",
+        "modified_time": "2026-12-31T01:15:26Z",
+        "sha256": "321fbc85d769b3d37066a9ff4fb4aac50a710f3c83b61df8e00f98a386343ac2",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.3.0"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-metamask-mcp/mcp-wallet-kit",
+        "import_time": "2026-12-31T01:40:00.948000100Z",
+        "modified_time": "2026-12-31T01:07:03.263400Z",
+        "sha256": "c59cacf89a5a8add8e31aa88b2fd2d6ae1dc8339270c2a5bd299f0112d7bdb10",
+        "source": "kam193",
+        "versions": [
+          "0.3.0"
+        ]
+      }
+    ]
+  }
+}
