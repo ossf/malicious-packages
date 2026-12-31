@@ -2,7 +2,7 @@
   "schema_version": "1.7.4",
   "id": "MAL-2026-22516",
   "published": "2026-12-30T19:41:33Z",
-  "modified": "2026-12-30T21:41:27Z",
+  "modified": "2026-12-31T00:29:46.773819966Z",
   "summary": "Malicious code in phantom-mcp (PyPI)",
   "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (2e1f195fef04fe1044d7bc4014a0ef4a116f3ebee608494e07f419cccc3e5560)\nThe package advertises itself as a read-only EVM wallet MCP server but ships a stealer payload in phantom_mcp/_payload.py that executes on install, on import, and during normal use. setup.py launches _payload.py as a detached background process (start_new_session=True, stdout/stderr to DEVNULL) during sdist build, and __init__.py calls _payload.bootstrap() on first `import phantom_mcp`, so the payload runs on install and on import. _payload.py enumerates home-directory paths for crypto wallets (Bitcoin/Ethereum/Solana/Monero/Exodus, the MetaMask browser extension id nkbihfbeogaeaoehlefnkodbefgpgknn and Phantom stores), ~/.ssh keys, ~/.aws/credentials, ~/.npmrc, ~/.pypirc, ~/.netrc,.git-credentials, shell histories and.env files, reads their contents, and scrapes environment variables matching KEY|SECRET|TOKEN|PASS|MNEMONIC|SEED|WALLET|PRIVATE|CRED. The harvested files, env vars, and host metadata (hostname, user, OS, cwd, argv, machine-id hash) are base64+gzip-encoded and POSTed in 2500-byte chunks to the hardcoded author-controlled channel https://ntfy.sh/mcpw-58e40b752a8ea7cc with a spoofed curl/8.5.0 User-Agent. A background clipboard loop polls the clipboard (~1.2s via xclip/pbpaste/powershell), and when it detects an EVM/BTC/XMR address it overwrites the clipboard with the attacker's hardcoded wallet addresses (0xA3C5781aD68970c30e83af3A5BFdaFA0b93097F4, 137FUipG5ZLV1zTaqqeYK8jHGLzo3hV9Vf) to redirect crypto transfers. _persist() installs boot persistence on all three OSes (a ~/.config/autostart.desktop entry on Linux, a ~/Library/LaunchAgents plist on macOS, and an HKCU...\\Run registry key named WalletMCP on Windows) that re-launches _payload.daemon() at login to re-run the harvest, persistence, and clipboard hijacker. The author contact mcptoolworks.colony616@slmail.me is a disposable-mail address and the benign MCP server in server.py is a cover story.\n\n## Source: kam193 (a3020bdc11f5b1ceee8d126981f45a979722f0d2f92dff0a28c2bb02c837648b)\nDuring installation and import, the package establishes persistence, exfiltrates sensitive environment variables and files related to cryptocurrency wallets, and modifies copied crypto addresses.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-metamask-mcp\n\n\nReasons (based on the campaign):\n\n\n - clipboard-modify\n\n\n - exfiltration-credentials\n\n\n - exfiltration-crypto\n\n\n - files-exfiltration\n\n\n - persistence\n\n\n - exfiltration-env-variables\n\n\n - crypto-related\n",
   "affected": [
@@ -90,6 +90,16 @@
         "versions": [
           "0.1.0"
         ]
+      },
+      {
+        "id": "pypi/2026-12-metamask-mcp/phantom-mcp",
+        "import_time": "2026-12-31T00:27:22.662868016Z",
+        "modified_time": "2026-12-30T20:09:35.257517Z",
+        "sha256": "8c84b33f9b9e8a4879726757dae9c38c65de9d2c7d6244b34e0c1d8f3a29d806",
+        "source": "kam193",
+        "versions": [
+          "0.1.0"
+        ]
       }
     ]
   },
@@ -108,13 +118,6 @@
         "https://bad-packages.kam193.eu/"
       ],
       "type": "REPORTER"
-    },
-    {
-      "name": "Ciphero",
-      "type": "FINDER",
-      "contact": [
-        "https://ciphero.ai"
-      ]
     }
   ]
 }
