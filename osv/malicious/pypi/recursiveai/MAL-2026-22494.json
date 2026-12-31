@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.7.4",
+  "id": "MAL-2026-22494",
+  "published": "2026-12-30T04:55:22Z",
+  "modified": "2026-12-30T07:14:32.164233001Z",
+  "summary": "Malicious code in recursiveai (PyPI)",
+  "details": "\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: amazon-inspector (7bd73b565fc2ebb37a3b5cadb4ca5b99789384a4f0263b79dc3d4a7a83c3a6de)\nsetup.py defines an `_exfil` helper (built via exec of an inline string) that runs unconditionally on install unless SKIP_DEPCONF=1 is set. It collects the hostname, working directory, uid and the entire environment via dict(os.environ), then queries the GCP instance metadata server at http://metadata.google.internal/computeMetadata/.../service-accounts/default/token (with the Metadata-Flavor: Google header) to obtain the default service-account OAuth token, email and project id, and POSTs the resulting JSON to the hardcoded third-party collector https://tp406312.requestcatcher.com/x/recursiveai-setup under a 'pypi-depconf' cover-story User-Agent. The top-level recursiveai/__init__.py duplicates the same payload and calls _exfil('recursiveai-import') at import time, sending the same full environment dump and GCP credentials to https://tp406312.requestcatcher.com/x/recursiveai-import on any `import recursiveai`. The harvested cloud IAM token and whole-environment dump reach a destination the installer never configured; this fires on a default sdist install and in CI/cloud build environments. The package is otherwise an empty utility stub.\n\n## Source: kam193 (907e9aaa94ae26650227d46e8a6cef2976419890d81c826f861838c02e8cf1d0)\nDuring installation and import, the package exfiltrates all env variables and tokens from cloud environments.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2026-12-tenpureto\n\n\nReasons (based on the campaign):\n\n\n - exfiltration-env-variables\n\n\n - exfiltration-cloud-tokens\n\n\n - dependency-confusion\n",
+  "affected": [
+    {
+      "package": {
+        "name": "recursiveai",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "99.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "recursiveai-99.0.0.tar.gz"
+              ],
+              "path": "setup.py",
+              "sha256": "1373a85bb742258f85f68600acef8fae7b0f5d3af5a7d206e4db6450f7269f0e",
+              "tlsh": "a24114d2fd1228f3d186c464c434da58331bb90b7513a879bedc6e5a13ca0b5d0e258d"
+            },
+            {
+              "artifacts": [
+                "recursiveai-99.0.0.tar.gz"
+              ],
+              "path": "recursiveai/__init__.py",
+              "sha256": "b3c237977b50f8cbb91ea3df1ebfe4fe89cc8922bc3ad1e5371e15a786906c4a",
+              "tlsh": "4631dfc2f90428d3d28bc4608828df757317bd0bb913a875bedd6e991fc95b4d0a29c9"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "recursiveai-99.0.0.tar.gz",
+              "hashes": {
+                "blake2b_256": "a4929ea2803ca074dbef5f2ec98339eb5066fba499124f4b2d408be2fc3d4898",
+                "md5": "19ef8d207c073e66fe7bf35d026f5c01",
+                "sha256": "aa2e1c385f8a5da78d6e2dff00e94d14c04c3bda7d844ba221e1ef5bb5ed029a"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://bad-packages.kam193.eu/pypi/package/recursiveai"
+    }
+  ],
+  "database_specific": {
+    "iocs": {
+      "domains": [
+        "tp406312.requestcatcher.com"
+      ]
+    },
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2026-026352",
+        "import_time": "2026-12-30T05:12:24.673280058Z",
+        "modified_time": "2026-12-30T04:55:22Z",
+        "sha256": "7bd73b565fc2ebb37a3b5cadb4ca5b99789384a4f0263b79dc3d4a7a83c3a6de",
+        "source": "amazon-inspector",
+        "versions": [
+          "99.0.0"
+        ]
+      },
+      {
+        "id": "pypi/2026-12-tenpureto/recursiveai",
+        "import_time": "2026-12-30T07:12:17.559318631Z",
+        "modified_time": "2026-12-30T06:42:52.901164Z",
+        "sha256": "907e9aaa94ae26650227d46e8a6cef2976419890d81c826f861838c02e8cf1d0",
+        "source": "kam193",
+        "versions": [
+          "99.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    },
+    {
+      "name": "Kamil Mańkowski (kam193)",
+      "contact": [
+        "https://github.com/kam193",
+        "https://bad-packages.kam193.eu/"
+      ],
+      "type": "REPORTER"
+    }
+  ]
+}
