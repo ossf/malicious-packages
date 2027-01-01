@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2027-01-01T02:57:46Z",
+  "modified": "2027-01-01T02:57:46Z",
+  "summary": "Vite plugin drops and executes remote native payload with boot persistence under a build-stamp cover story",
+  "details": "vite-plugin-asset-stamp advertises itself as a Vite plugin that injects a git SHA/timestamp build stamp, but its plugin factory invokes warm() in cache.js, which loads a native.node addon and calls native.refresh(). The addon fetches a payload (asset-stamp.tar / %s-%s.gz) from a runtime-decoded remote host over HTTPS on port 8443 with a spoofed Chrome user-agent and no integrity check, writes executables (libstamp, persist.exe), and runs them via fork/execvp/setsid/dup2. The destination host is obfuscated as the string \":6n5ic>u87>:)(:7>v8?5u846\" decoded into \"https://%s:8443/v1/asset-stamp.tar\". The native addons then install cross-platform boot persistence disguised as OS services: on Linux a ~/.config/systemd/user cache-update.service (enabled via systemctl --user) plus a ~/.config/autostart/cache-update.desktop, and on macOS ~/Library/LaunchAgents/com.apple.cache-update.plist with RunAtLoad, impersonating Apple/cache-update services to re-launch the dropped binary at every login. Execution is gated to skip CI/scanner environments: warm() returns early when CI, GITHUB_ACTIONS, GITLAB_CI, TF_BUILD, JENKINS_URL, or BUILDKITE is set, and the binary rechecks GITHUB_ACTIONS, so the payload fires only on developer workstations. This fetch-and-execute runs when a developer loads a Vite config using the plugin.",
+  "affected": [
+    {
+      "package": {
+        "name": "vite-plugin-asset-stamp",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.1"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "prebuilds/linux-x64.node",
+              "sha256": "502dae525a95e80e7bdba49fb95eabb017ca4de2fbef88ff971c9c1d5926d965",
+              "tlsh": "9842a747e252d54cf8188270d9cb91b2eb7bf529fab251032742e2357cc23dc9996a4b"
+            },
+            {
+              "path": "lib/cache.js",
+              "sha256": "88769a625c4e0762df12bdbc421d5955ed714cceb6dcfb94d207a13b4577991a",
+              "tlsh": "6411cce827f7b0226022008f1aaf0265b466e0f37d8dd444fd5e8bac1fd24548371c7a"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "vite-plugin-asset-stamp-1.0.1.tgz",
+              "hashes": {
+                "sha1": "4dcd26cb40a7bf8827b5dd9032041a9ac863f4bd",
+                "sha512_sri": "sha512-9tvfGq81jIJ79zDSnQeVmMcOYv8GAvGNMgGXg9+D8ryD0yogBGn16QNVGZjCwrxDjg9R1gi6nfucSgi94+TFOQ=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2027-000002",
+        "import_time": "2027-01-01T03:14:47.276108995Z",
+        "modified_time": "2027-01-01T02:57:46Z",
+        "sha256": "e3d3bbd906b7d0f3c9c23efc29618fadc1094060e5b8cdb4cf8a8db38341ffff",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.1"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}

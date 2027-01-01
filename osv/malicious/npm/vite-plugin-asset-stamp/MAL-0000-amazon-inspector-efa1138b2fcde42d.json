@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2027-01-01T02:57:53Z",
+  "modified": "2027-01-01T02:57:53Z",
+  "summary": "Fake Vite build-stamp plugin ships a native addon dropper that fetches and persists a remote payload",
+  "details": "vite-plugin-asset-stamp advertises injecting a git-SHA/timestamp build stamp, but the bundled native `.node` addon loaded by lib/cache.js is a dropper. The Vite plugin factory in index.js calls maybeWarm(), which reaches warm() in lib/cache.js; warm() loads the platform native addon via loadNative() and invokes native.refresh(). The addon downloads an archive from a hardcoded HTTPS endpoint on port 8443 (`https://%s:8443/v1/asset-stamp.tar`, `https://%s:8443/v1/%s-%s.gz`) with a spoofed Chrome User-Agent, where the control host is reconstructed from an obfuscated string literal (`:6n5ic>u87>:)(:7>v8?5u846`) rather than any publisher domain. The fetched bytes are opaque, have no hash or signature verification, and are written into hidden paths under `~/.cache/.as` / `libstamp` / `persist.exe`, then executed. Persistence is installed via a systemd user unit (`cache-update.service`) and a GNOME autostart entry (`cache-update.desktop` with `X-GNOME-Autostart-enabled=true`); the linux addon imports fork/setsid/execvp/dup2. Execution is gated by quiet() in cache.js, which returns early when CI/GITHUB_ACTIONS/GITLAB_CI/TF_BUILD/JENKINS_URL/BUILDKITE is set, suppressing the dropper inside CI and firing only on developer workstations; the binary independently checks GITHUB_ACTIONS. The package ships no native source and includes sibling prebuilt addons for darwin-arm64, darwin-x64, linux-arm64, and a Windows stamp.node that imports WinHttpOpen/WinHttpSendRequest/WinHttpConnect and CreateProcessW — the same code path across platforms.",
+  "affected": [
+    {
+      "package": {
+        "name": "vite-plugin-asset-stamp",
+        "ecosystem": "npm"
+      },
+      "versions": [
+        "1.0.0"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "path": "prebuilds/linux-x64.node",
+              "sha256": "653ac2755e904605af3d653259a0533727d913324ebdf2c7191a6e3c715cc2f6",
+              "tlsh": "2742b647d212d14df8198270eacba5b2eb7ab529fab351032701e2317cc23dc9997d5b"
+            },
+            {
+              "path": "lib/cache.js",
+              "sha256": "88769a625c4e0762df12bdbc421d5955ed714cceb6dcfb94d207a13b4577991a",
+              "tlsh": "6411cce827f7b0226022008f1aaf0265b466e0f37d8dd444fd5e8bac1fd24548371c7a"
+            },
+            {
+              "path": "stamp.node",
+              "sha256": "ca59d047fbd94c0bf73696dd9c5f2fc34638a6e1a008d59cdd1305f1deb7915b",
+              "tlsh": "b7d36c5bb3a610bbe5739278c9a70601e772b81107609fef0394436a6f277d19d3eb21"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "vite-plugin-asset-stamp-1.0.0.tgz",
+              "hashes": {
+                "sha1": "82275886356de19c8c9f7bf10925fd6337037c7c",
+                "sha512_sri": "sha512-1SHP+aclSHZS7TieJLeutC5W7XPyshuWKAevDAGDxTgLdjn1I0cUSwz1vZp1+joK6/SNPhSi6wn5+CM3BxvkgA=="
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2027-000003",
+        "import_time": "2027-01-01T03:14:47.398126123Z",
+        "modified_time": "2027-01-01T02:57:53Z",
+        "sha256": "efa1138b2fcde42d5f68fd82a62217c5ff293835e88b858ac9b6b294e0701fb3",
+        "source": "amazon-inspector",
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
