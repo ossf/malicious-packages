@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.7.4",
+  "published": "2027-01-01T17:07:20Z",
+  "modified": "2027-01-01T17:07:20Z",
+  "summary": "cryptonia imports and runs a bundled opaque Go executable with Telegram exfiltration capability",
+  "details": "cryptonia/__init__.py calls main() at module top level, which unconditionally spawns the bundled cryptonia/bin/setup.exe via subprocess.Popen on every `import cryptonia`. The executable is a multi-megabyte unsigned Go PE with no matching source in the package and an empty project description. A docstring claims the executable runs 'only when explicitly requested', but main() is invoked at import, contradicting that claim. The bundled binary's build metadata and strings link github.com/go-telegram-bot-api/telegram-bot-api (Telegram Bot API, including sendFile/sendDocument), joho/godotenv (reads.env files), and reference browser cookie-store fields (Cookies/SetCookies/CookiesNamed) and Username/Password fields — a shape consistent with harvesting host secrets and exfiltrating them over a Telegram bot channel. Two distinct unsigned binaries ship (sdist setup.exe sha256 c73e42bc..., wheel setup.exe sha256 c6aec3f1...), force-included into the wheel via pyproject.toml [tool.hatch.build.targets.wheel.force-include], so a default install on any platform places the executable in site-packages and it runs at import. The combination of an import-time drop-and-run of an undocumented native binary, a false 'only when requested' cover story,.env reading, browser-cookie access, and a Telegram command-and-control library is a credential-harvesting exfiltration tool rather than a legitimate package.",
+  "affected": [
+    {
+      "package": {
+        "name": "cryptonia",
+        "ecosystem": "PyPI"
+      },
+      "versions": [
+        "0.0.1"
+      ],
+      "database_specific": {
+        "cwes": [
+          {
+            "cweId": "CWE-506",
+            "description": "The product contains code that appears to be malicious in nature.",
+            "name": "Embedded Malicious Code"
+          }
+        ],
+        "indicators": {
+          "evidence_files": [
+            {
+              "artifacts": [
+                "cryptonia-0.0.1.tar.gz"
+              ],
+              "path": "cryptonia/__init__.py",
+              "sha256": "4d65a4bdecc2dbf6620258fc9214e8bc706b20c64fb217f521e9eb91e6e39c3b",
+              "tlsh": "46f0ac13f5869fb3c7259b65ed125492f72bb9b3301a44bcfeac428617481f886a13d8"
+            },
+            {
+              "artifacts": [
+                "cryptonia-0.0.1.tar.gz",
+                "cryptonia-0.0.1-py3-none-any.whl"
+              ],
+              "path": "cryptonia/bin/setup.exe",
+              "sha256": "c73e42bca18d3e6a388e061653d64948279382aaed84743e72f33b4622a91830",
+              "tlsh": "4b664a07eca529e8c0ad913189b29613bb717c894b3127d72b90f6343f76be0ad79354"
+            },
+            {
+              "artifacts": [
+                "cryptonia-0.0.1.tar.gz"
+              ],
+              "path": "pyproject.toml",
+              "sha256": "2de93d285f8e065302411a7619d881cbdc3819c099e8017f7174b787825e571b",
+              "tlsh": "45e0dfb39e37a8d28ee604528d3943268437b09b36409d38a6d7d0c4648e6d8c2e1436"
+            }
+          ],
+          "package_integrity": [
+            {
+              "filename": "cryptonia-0.0.1-py3-none-any.whl",
+              "hashes": {
+                "blake2b_256": "480534dfbded176bdafd257cbfe70928f5589399759c21609ec2c04038c12ba6",
+                "md5": "d5346711110631ae5cee6836e8a3dd95",
+                "sha256": "c4a84c032154e407e629136ba216916f4dd96cd34b6b970e97e9cdc5efb5f3cf"
+              }
+            },
+            {
+              "filename": "cryptonia-0.0.1.tar.gz",
+              "hashes": {
+                "blake2b_256": "e1542db8eb3d4607b935c2a72c0aa48123c5c57aaa9c7f2f6022f776541f3e45",
+                "md5": "7e7fc688a1ff964f8255be6998e2f68c",
+                "sha256": "c60dda7c7251f976f4e016d6756d5e9655a581c916671c439129a9341d1ece27"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "database_specific": {
+    "malicious-packages-origins": [
+      {
+        "id": "IN-MAL-2027-000007",
+        "import_time": "2027-01-01T17:09:54.178762650Z",
+        "modified_time": "2027-01-01T17:07:20Z",
+        "sha256": "51d302f665b91b0581dfc126ec0d6bf806c724ab92def94b3cadc08bb46fb25e",
+        "source": "amazon-inspector",
+        "versions": [
+          "0.0.1"
+        ]
+      }
+    ]
+  },
+  "credits": [
+    {
+      "name": "Amazon Inspector",
+      "contact": [
+        "inspector-research@amazon.com"
+      ],
+      "type": "FINDER"
+    }
+  ]
+}
